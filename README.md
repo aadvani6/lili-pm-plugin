@@ -1,101 +1,21 @@
-# lili-pm — Claude Code plugin
+# lili — LiLi Solutions Claude plugin marketplace
 
-LiLi project management, inside Claude Code. Wires the 130+ tools of the
-[lili-pm-app](https://github.com/lilisolutionsai/lili-pm-spec/tree/main/apps/lili-pm-app)
-service (tasks, pulses, projects, OKRs, systems, blockers, change requests, …)
-as namespaced MCP tools, ships 4 high-leverage skills for daily rituals, and
-surfaces unread notifications inline via a background monitor.
+LiLi Solutions' internal Claude Code / Cowork plugin catalog.
 
-## Install
+This repository is a **plugin marketplace**. The marketplace manifest lives at
+[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and the plugins
+it lists live in their own subdirectories.
 
-**Prerequisite:** your admin has enrolled you (see lili-pm-app's
-`infra/scripts/enroll-engineer.mjs`) and sent you a JSON snippet that looks
-like:
-```json
-{"email":"you@lilisolutions.ai","tenant_id":"…","agent_id":"…","role":"LEAD"}
-```
+## Plugins
 
-**Step 1 — add the marketplace (one-time per machine):**
-```
-/plugin marketplace add lilisolutionsai/lili-pm-claude-plugin
-```
+| Plugin | Path | Description |
+|---|---|---|
+| `lili-pm` | [`lili-pm/`](lili-pm/) | LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests. Surfaces inbox notifications inline via a background monitor. |
 
-**Step 2 — install lili-pm:**
-```
-/plugin install lili-pm@lili
-```
+See [`lili-pm/README.md`](lili-pm/README.md) and [`lili-pm/ONBOARDING.md`](lili-pm/ONBOARDING.md)
+for setup and usage.
 
-**Step 3 — wire your dev principal:**
-Create `~/.claude/plugins/lili-pm/principal.json` containing the JSON your
-admin sent you. The plugin's MCP server + background monitor read this file
-on every call. Do not check this file into git.
+## Adding this marketplace to your organization
 
-```bash
-mkdir -p ~/.claude/plugins/lili-pm
-cat > ~/.claude/plugins/lili-pm/principal.json <<'EOF'
-{"email":"you@lilisolutions.ai","tenant_id":"…","agent_id":"…","role":"LEAD"}
-EOF
-```
-
-**Step 4 — ensure you're authenticated to GCP:**
-```bash
-gcloud auth login   # one-time per machine
-```
-
-You must be in the `lili-pm-eng@lilisolutions.ai` Google group (the group
-holds `serviceAccountTokenCreator` on every per-skill SA). If not, ask the
-admin to add you.
-
-Then run `/reload-plugins` and try a skill: `/lili-pm:morning-pulse`.
-
-## What you get
-
-### MCP tools (130+)
-Namespaced as `pm-<skill>.<op>` — visible after install in the MCP tools
-list. Examples: `pm-task-reader.list_tasks_due_today`,
-`pm-pulse.submit_morning_checkin`, `pm-projects.advance_gate`,
-`pm-okr.update_kr_confidence`.
-
-### Skills (4)
-- `/lili-pm:morning-pulse` — daily morning check-in (priorities, oneThing, energy)
-- `/lili-pm:evening-checkout` — daily evening check-out (completed, blockers, commitments)
-- `/lili-pm:check-inbox` — review pending notifications
-- `/lili-pm:weekly-plan` — submit weekly plan (Friday-end-of-week policy)
-
-### Background monitor
-The plugin runs `bin/poll-inbox.mjs` in the background while Claude Code is
-open. It polls `pm-notifications.list_inbox?unreadOnly=true` every 30s; new
-items surface inline in your session (no Slack, no email).
-
-## How auth works
-
-| Layer | What it does |
-|---|---|
-| 1. SA-token ingress | Every HTTP call carries a Bearer ID token minted via `gcloud auth print-identity-token --impersonate-service-account=pm-<skill>@lili-pm-staging`. Cloud Run verifies the token + the SA's `roles/run.invoker` binding. Only members of `lili-pm-eng@` can mint these tokens. |
-| 2. Per-engineer attribution | Your dev principal (from `principal.json`) travels in the `X-LiLiPM-Dev-Principal` header. Audit lines record the action against **your** agent row, not a shared default. |
-
-This is the same model lili-pm-app uses for the `claude mcp add` flow; the
-plugin just packages it.
-
-## Configuration
-
-`.mcp.json` reads two env vars with sensible defaults:
-- `LILIPM_REMOTE_URL` — the lili-pm-app Cloud Run URL (default: staging)
-- `LILIPM_PROJECT` — the GCP project (default: `lili-pm-staging`)
-
-Override either in your shell before launching Claude Code if you want to
-point at a different deployment.
-
-## Troubleshooting
-
-**Monitor prints "setup_required":** create `principal.json` (Step 3 above), then run `/reload-plugins`.
-
-**Tools fail with "Reauthentication failed":** run `gcloud auth login`.
-
-**Tools fail with 403 / "permission denied":** you're not in `lili-pm-eng@`. Ask the admin.
-
-**Tools fail with "new row violates row-level security policy":** your `agent_id` in `principal.json` doesn't match an `agents` row in the tenant. Re-run enroll.
-
-## Authors
-
-LiLi Solutions engineering — engineering@lilisolutions.ai
+An org admin connects this repo under **claude.ai → Settings → Organization → Plugins**
+via GitHub sync, then sets the desired access level for `lili-pm`.

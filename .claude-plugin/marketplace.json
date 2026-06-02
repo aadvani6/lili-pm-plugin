@@ -3,13 +3,12 @@
   "description": "LiLi Solutions' internal Claude Code plugin catalog.",
   "owner": {
     "name": "LiLi Solutions",
-    "email": "engineering@lilisolutions.ai",
-    "url": "https://lilisolutions.ai"
+    "email": "engineering@lilisolutions.ai"
   },
   "plugins": [
     {
       "name": "lili-pm",
-      "source": ".",
+      "source": "./lili-pm",
       "description": "LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests. Surfaces inbox notifications inline via a background monitor. Requires membership in lili-pm-eng@lilisolutions.ai."
     }
   ]
