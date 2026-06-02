@@ -22,7 +22,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import { stdin, stdout } from "node:process";
 import readline from "node:readline";
@@ -33,6 +33,15 @@ const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-5161124
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
 const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
 const PROTOCOL_VERSION = "2024-11-05";
+
+// Cross-platform gcloud binary resolution. On Windows the Google Cloud SDK
+// installs `gcloud.cmd` (a batch wrapper) — Node's `execFile` cannot run .cmd
+// files directly (per Node docs: only .exe is executable without a shell).
+// So on Windows we run gcloud through the shell; on POSIX we exec the binary
+// directly to avoid quoting surprises.
+const IS_WINDOWS = platform() === "win32";
+const GCLOUD = IS_WINDOWS ? "gcloud.cmd" : "gcloud";
+const GCLOUD_OPTS = IS_WINDOWS ? { shell: true, windowsHide: true } : {};
 
 const HARDCODED_CATALOG = [
   // pm-pulse — daily ritual
@@ -86,12 +95,12 @@ const tokenCache = new Map();
 async function mintToken(skill) {
   const cached = tokenCache.get(skill);
   if (cached && cached.expiresAt > Date.now() + 5 * 60 * 1000) return cached.token;
-  const { stdout: out } = await execFileP("gcloud", [
+  const { stdout: out } = await execFileP(GCLOUD, [
     "auth", "print-identity-token",
     `--impersonate-service-account=${skill}@${REMOTE_PROJECT}.iam.gserviceaccount.com`,
     `--audiences=${REMOTE_URL}`,
     "--include-email",
-  ]);
+  ], GCLOUD_OPTS);
   const token = out.trim();
   tokenCache.set(skill, { token, expiresAt: Date.now() + 55 * 60 * 1000 });
   return token;

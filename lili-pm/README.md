@@ -30,6 +30,7 @@ Create `~/.claude/plugins/lili-pm/principal.json` containing the JSON your
 admin sent you. The plugin's MCP server + background monitor read this file
 on every call. Do not check this file into git.
 
+**macOS / Linux:**
 ```bash
 mkdir -p ~/.claude/plugins/lili-pm
 cat > ~/.claude/plugins/lili-pm/principal.json <<'EOF'
@@ -37,9 +38,25 @@ cat > ~/.claude/plugins/lili-pm/principal.json <<'EOF'
 EOF
 ```
 
+**Windows (PowerShell):**
+```powershell
+$dir = "$env:USERPROFILE\.claude\plugins\lili-pm"
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+@'
+{"email":"you@lilisolutions.ai","tenant_id":"…","agent_id":"…","role":"LEAD"}
+'@ | Set-Content -Encoding utf8 "$dir\principal.json"
+```
+
+**Windows (cmd.exe):**
+```cmd
+mkdir "%USERPROFILE%\.claude\plugins\lili-pm" 2>nul
+notepad "%USERPROFILE%\.claude\plugins\lili-pm\principal.json"
+```
+(Paste the JSON snippet, save, close Notepad.)
+
 **Step 4 — ensure you're authenticated to GCP:**
-```bash
-gcloud auth login   # one-time per machine
+```
+gcloud auth login   # one-time per machine; same command on all OSes
 ```
 
 You must be in the `lili-pm-eng@lilisolutions.ai` Google group (the group
@@ -47,6 +64,17 @@ holds `serviceAccountTokenCreator` on every per-skill SA). If not, ask the
 admin to add you.
 
 Then run `/reload-plugins` and try a skill: `/lili-pm:morning-pulse`.
+
+## Platform requirements
+
+| Item | macOS / Linux | Windows |
+|---|---|---|
+| Node | ≥ 20 | ≥ 20 (the plugin runs as a Node child of Claude Code) |
+| `gcloud` CLI | on `$PATH` as `gcloud` | on `%PATH%` as `gcloud.cmd` (default Google Cloud SDK installer) |
+| Principal file | `~/.claude/plugins/lili-pm/principal.json` | `%USERPROFILE%\.claude\plugins\lili-pm\principal.json` |
+
+The plugin auto-detects Windows and routes `gcloud.cmd` through the shell so
+Node's `execFile` (which can't run `.cmd` files directly) doesn't fail.
 
 ## What you get
 
@@ -95,6 +123,12 @@ point at a different deployment.
 **Tools fail with 403 / "permission denied":** you're not in `lili-pm-eng@`. Ask the admin.
 
 **Tools fail with "new row violates row-level security policy":** your `agent_id` in `principal.json` doesn't match an `agents` row in the tenant. Re-run enroll.
+
+**Windows: tools fail with `'gcloud' is not recognized` or `ENOENT spawn gcloud`:**
+The Google Cloud SDK installer didn't add itself to `%PATH%`. Open a new PowerShell window after install (PATH isn't refreshed in existing sessions) or add `C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin` to your PATH manually. Verify with `where gcloud.cmd`.
+
+**Windows: principal file not picked up:**
+Confirm the path is `%USERPROFILE%\.claude\plugins\lili-pm\principal.json` (not `~/.claude/...` which is a Unix path). PowerShell can't expand `~` by default.
 
 ## Authors
 

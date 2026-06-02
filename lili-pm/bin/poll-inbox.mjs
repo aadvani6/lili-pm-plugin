@@ -15,7 +15,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, platform } from "node:os";
 import { join } from "node:path";
 
 const execFileP = promisify(execFile);
@@ -24,6 +24,12 @@ const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-5161124
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
 const POLL_INTERVAL_MS = Number(process.env.LILIPM_POLL_INTERVAL_MS ?? 30_000);
 const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
+
+// On Windows the Google Cloud SDK installs `gcloud.cmd` (a batch wrapper).
+// Node's `execFile` cannot run `.cmd` files directly — must go via the shell.
+const IS_WINDOWS = platform() === "win32";
+const GCLOUD = IS_WINDOWS ? "gcloud.cmd" : "gcloud";
+const GCLOUD_OPTS = IS_WINDOWS ? { shell: true, windowsHide: true } : {};
 
 async function loadPrincipal() {
   try {
@@ -36,11 +42,11 @@ async function loadPrincipal() {
 let tokenCache = null;
 async function mintToken() {
   if (tokenCache && tokenCache.expiresAt > Date.now() + 5 * 60 * 1000) return tokenCache.token;
-  const { stdout } = await execFileP("gcloud", [
+  const { stdout } = await execFileP(GCLOUD, [
     "auth", "print-identity-token",
     `--impersonate-service-account=pm-notifications@${REMOTE_PROJECT}.iam.gserviceaccount.com`,
     `--audiences=${REMOTE_URL}`, "--include-email",
-  ]);
+  ], GCLOUD_OPTS);
   const token = stdout.trim();
   tokenCache = { token, expiresAt: Date.now() + 55 * 60 * 1000 };
   return token;

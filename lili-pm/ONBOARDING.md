@@ -49,16 +49,24 @@ After install, Alice has 4 new capabilities inside Claude Code:
 Alice needs:
 
 1. **A `@lilisolutions.ai` Google account.** Onboarding only works for the company domain.
-2. **`gcloud` CLI installed.** `brew install --cask google-cloud-sdk` on macOS.
-3. **Claude Code installed.** [download here](https://claude.com/code).
-4. **Membership in `lili-pm-eng@lilisolutions.ai` Google Group.** This unlocks
+2. **`gcloud` CLI installed.**
+   - **macOS:** `brew install --cask google-cloud-sdk`
+   - **Linux:** [Google Cloud SDK install docs](https://cloud.google.com/sdk/docs/install#linux)
+   - **Windows:** [Google Cloud SDK install docs](https://cloud.google.com/sdk/docs/install#windows). After install, open a *new* PowerShell or cmd window so `%PATH%` is refreshed; verify with `where gcloud.cmd`.
+3. **Node.js ≥ 20 on `$PATH`.** Claude Code launches the plugin as a Node child process, so `node --version` must work in a fresh shell. Most Claude Code installs already include this, but check.
+4. **Claude Code installed.** [download here](https://claude.com/code).
+5. **Membership in `lili-pm-eng@lilisolutions.ai` Google Group.** This unlocks
    her ability to mint per-skill service-account tokens. The admin grants this
    in step 1.
 
 She does **not** need:
 - A Postgres install (the plugin talks to Cloud Run staging directly)
 - A clone of the lili-pm-app repo (the plugin is fully self-contained)
-- `npm install` of anything (the plugin's MCP server is zero-dependency)
+- `npm install` of anything (the plugin's MCP server is zero-dependency Node built-ins)
+
+The plugin works on **macOS, Linux, and Windows**. The only OS-specific bit is
+where the principal file lives (`~` on POSIX, `%USERPROFILE%` on Windows) —
+see Step 3 below.
 
 ---
 
@@ -131,9 +139,23 @@ cache and loads its components.
 The plugin needs Alice's identity. Take the snippet the admin DM'd you and
 paste it into a file at this exact path:
 
+**macOS / Linux:**
 ```bash
 mkdir -p ~/.claude/plugins/lili-pm
 nano ~/.claude/plugins/lili-pm/principal.json
+```
+
+**Windows (PowerShell — recommended):**
+```powershell
+$dir = "$env:USERPROFILE\.claude\plugins\lili-pm"
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+notepad "$dir\principal.json"
+```
+
+**Windows (cmd.exe):**
+```cmd
+mkdir "%USERPROFILE%\.claude\plugins\lili-pm" 2>nul
+notepad "%USERPROFILE%\.claude\plugins\lili-pm\principal.json"
 ```
 
 Paste the JSON snippet, save, and exit. The file's contents should look exactly
@@ -228,7 +250,24 @@ is part of the upcoming `pm-agents.offboard_agent` op (in flight as of 2026-06-0
 
 ### "lili-pm: principal not configured" in the monitor output
 
-Alice hasn't created `~/.claude/plugins/lili-pm/principal.json` yet. Re-do Step 3.
+Alice hasn't created her principal file yet. Re-do Step 3.
+
+The exact path is:
+- macOS / Linux: `~/.claude/plugins/lili-pm/principal.json`
+- Windows: `%USERPROFILE%\.claude\plugins\lili-pm\principal.json`
+
+### Windows: tools fail with `'gcloud' is not recognized` or `ENOENT spawn gcloud`
+
+The Google Cloud SDK installer didn't add itself to `%PATH%`. Open a *new*
+PowerShell or cmd window (PATH isn't refreshed in existing sessions). If
+still failing, add `C:\Program Files (x86)\Google\Cloud SDK\google-cloud-sdk\bin`
+to your PATH manually. Verify with `where gcloud.cmd`.
+
+### Windows: principal.json edits don't take effect
+
+PowerShell can save files as UTF-16 by default, which the plugin can't parse.
+Make sure you use `Set-Content -Encoding utf8` (as shown in Step 3), or open
+the file in Notepad and re-save as UTF-8.
 
 ### "Reauthentication failed" or 401 from the plugin
 

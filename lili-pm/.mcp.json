@@ -2,7 +2,7 @@
   "mcpServers": {
     "lili-pm": {
       "command": "node",
-      "args": ["--experimental-strip-types", "${CLAUDE_PLUGIN_ROOT}/bin/mcp-server.mjs"],
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-server.mjs"],
       "env": {
         "LILIPM_REMOTE_URL": "${LILIPM_REMOTE_URL:-https://lili-pm-app-51611244970.us-central1.run.app}",
         "LILIPM_PROJECT": "${LILIPM_PROJECT:-lili-pm-staging}"
