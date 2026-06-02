@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * lili-pm plugin — MCP server (stdio, zero runtime dependencies).
+ *
+ * Speaks JSON-RPC 2.0 over stdin/stdout (the MCP stdio transport). Uses only
+ * Node built-ins because plugin directories are copied to a cache without
+ * running `npm install`, so the @modelcontextprotocol/sdk package wouldn't be
+ * available at runtime.
+ *
+ * Acts as a thin proxy: each tool call mints a per-skill SA ID token via
+ * `gcloud auth print-identity-token --impersonate-service-account=pm-<skill>@<project>`
+ * and forwards the call to lili-pm-app on Cloud Run. The engineer's
+ * X-LiLiPM-Dev-Principal header (read from ~/.claude/plugins/lili-pm/principal.json)
+ * carries their identity so audit lines attribute to them.
+ *
+ * MCP protocol methods implemented:
+ *   - initialize          (handshake)
+ *   - notifications/initialized (acknowledge — no response)
+ *   - tools/list          (catalog)
+ *   - tools/call          (proxy to Cloud Run)
+ */
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { stdin, stdout } from "node:process";
+import readline from "node:readline";
+
+const execFileP = promisify(execFile);
+
+const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-51611244970.us-central1.run.app";
+const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
+const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
+const PROTOCOL_VERSION = "2024-11-05";
+
+const HARDCODED_CATALOG = [
+  // pm-pulse — daily ritual
+  { name: "pm-pulse__submit_morning_checkin",  remote: "pm-pulse.submit_morning_checkin",  kind: "mutation", description: "Submit today's morning check-in. Payload: priorities (1-5 items), oneThing, energy (1-10), notes." },
+  { name: "pm-pulse__submit_evening_checkout", remote: "pm-pulse.submit_evening_checkout", kind: "mutation", description: "Submit today's evening check-out. Payload: completed task ids, blockers, commitments, reflection." },
+  { name: "pm-pulse__get_my_pulse_today",      remote: "pm-pulse.get_my_pulse_today",      kind: "query",    description: "Read my pulse for today (returns null if not submitted)." },
+  { name: "pm-pulse__get_pulses_for_user",     remote: "pm-pulse.get_pulses_for_user",     kind: "query",    description: "Read another agent's recent pulses (tenant-bound; pass {agentId, limit})." },
+  { name: "pm-pulse__get_pulses_for_team",     remote: "pm-pulse.get_pulses_for_team",     kind: "query",    description: "Pulses for every member of a project on a given date (pass {projectId, date?})." },
+  { name: "pm-pulse__mark_pulse_skipped",      remote: "pm-pulse.mark_pulse_skipped",      kind: "mutation", description: "Skip today's pulse with a reason." },
+  // pm-task-reader
+  { name: "pm-task-reader__list_tasks_due_today", remote: "pm-task-reader.list_tasks_due_today", kind: "query",    description: "Tasks with do_date = today (optional assigneeId filter)." },
+  { name: "pm-task-reader__list_tasks",           remote: "pm-task-reader.list_tasks",           kind: "query",    description: "List tasks (status / assignee / limit filters)." },
+  { name: "pm-task-reader__get_task",             remote: "pm-task-reader.get_task",             kind: "query",    description: "Get one task by id." },
+  { name: "pm-task-reader__count_tasks",          remote: "pm-task-reader.count_tasks",          kind: "query",    description: "Count tasks visible to the tenant." },
+  // pm-task-writer
+  { name: "pm-task-writer__create_task",          remote: "pm-task-writer.create_task",          kind: "mutation", description: "Create a task." },
+  { name: "pm-task-writer__transition_status",    remote: "pm-task-writer.transition_status",    kind: "mutation", description: "Transition a task's status along the FSM (todo→in_progress→done; etc.)." },
+  { name: "pm-task-writer__attach_blocker",       remote: "pm-task-writer.attach_blocker",       kind: "mutation", description: "Attach a blocker to a task; flips task to 'blocked'." },
+  { name: "pm-task-writer__update_task",          remote: "pm-task-writer.update_task",          kind: "mutation", description: "Edit a task's title / doDate / definitionOfDone / priorityRank." },
+  { name: "pm-task-writer__assign_task",          remote: "pm-task-writer.assign_task",          kind: "mutation", description: "Reassign a task to a different agent." },
+  // pm-projects
+  { name: "pm-projects__list_projects",      remote: "pm-projects.list_projects",      kind: "query",    description: "List projects in my tenant." },
+  { name: "pm-projects__get_project",        remote: "pm-projects.get_project",        kind: "query",    description: "Get one project + its gates + recent health snapshots." },
+  { name: "pm-projects__advance_gate",       remote: "pm-projects.advance_gate",       kind: "mutation", description: "Advance the project's current gate (approve / reject)." },
+  { name: "pm-projects__record_health_snapshot", remote: "pm-projects.record_health_snapshot", kind: "mutation", description: "Record a weekly GAR health snapshot." },
+  // pm-okr
+  { name: "pm-okr__list_objectives",        remote: "pm-okr.list_objectives",        kind: "query",    description: "List Objectives (optional cycleId filter)." },
+  { name: "pm-okr__get_objective",          remote: "pm-okr.get_objective",          kind: "query",    description: "Get an Objective + its Key Results." },
+  { name: "pm-okr__update_kr_confidence",   remote: "pm-okr.update_kr_confidence",   kind: "mutation", description: "Update a KR's confidence (1-10). Append-only history." },
+  // pm-blockers
+  { name: "pm-blockers__list_blockers",     remote: "pm-blockers.list_blockers",     kind: "query",    description: "List blockers (open=true filter for unresolved)." },
+  { name: "pm-blockers__capture_blocker",   remote: "pm-blockers.capture_blocker",   kind: "mutation", description: "Capture a new blocker (title, severity, optional task/project)." },
+  { name: "pm-blockers__resolve_blocker",   remote: "pm-blockers.resolve_blocker",   kind: "mutation", description: "Mark a blocker resolved with resolution notes." },
+  // pm-notifications
+  { name: "pm-notifications__list_inbox",         remote: "pm-notifications.list_inbox",         kind: "query",    description: "My notification inbox; pass {unreadOnly:true} for fresh items." },
+  { name: "pm-notifications__mark_read",          remote: "pm-notifications.mark_read",          kind: "mutation", description: "Mark notifications as read by id[]." },
+  { name: "pm-notifications__get_my_preferences", remote: "pm-notifications.get_my_preferences", kind: "query",    description: "Get my per-category notification preferences (enabled, preferred UTC time, days of week)." },
+  { name: "pm-notifications__set_my_preferences", remote: "pm-notifications.set_my_preferences", kind: "mutation", description: "Set my preferences for one category (pulse_reminder_morning|pulse_reminder_evening|weekly_plan_reminder|…). Upsert." },
+  // pm-inbox
+  { name: "pm-inbox__capture",              remote: "pm-inbox.capture",              kind: "mutation", description: "Drop a one-line capture into the inbox for later processing (powers J44)." },
+  { name: "pm-inbox__list_pending",         remote: "pm-inbox.list_pending",         kind: "query",    description: "Inbox items I haven't processed yet." },
+  // pm-planning
+  { name: "pm-planning__submit_weekly_plan",remote: "pm-planning.submit_weekly_plan",kind: "mutation", description: "Submit weekly plan (periodStart=next Monday; Friday end-of-week policy)." },
+  { name: "pm-planning__get_planning_history",remote: "pm-planning.get_planning_history",kind: "query",description: "My past plans (filter by cadence)." },
+];
+
+// MCP tool names allow [a-zA-Z0-9_-] but not dots. We rename pm-pulse.foo → pm-pulse__foo
+// at the wire and map back when calling the remote.
+
+const tokenCache = new Map();
+async function mintToken(skill) {
+  const cached = tokenCache.get(skill);
+  if (cached && cached.expiresAt > Date.now() + 5 * 60 * 1000) return cached.token;
+  const { stdout: out } = await execFileP("gcloud", [
+    "auth", "print-identity-token",
+    `--impersonate-service-account=${skill}@${REMOTE_PROJECT}.iam.gserviceaccount.com`,
+    `--audiences=${REMOTE_URL}`,
+    "--include-email",
+  ]);
+  const token = out.trim();
+  tokenCache.set(skill, { token, expiresAt: Date.now() + 55 * 60 * 1000 });
+  return token;
+}
+
+let principalCache = null;
+async function loadPrincipal() {
+  if (principalCache) return principalCache;
+  const raw = await readFile(PRINCIPAL_PATH, "utf8");
+  principalCache = JSON.parse(raw);
+  return principalCache;
+}
+
+async function callRemote(remoteName, kind, input) {
+  const skill = remoteName.split(".")[0];
+  const [token, principal] = await Promise.all([mintToken(skill), loadPrincipal()]);
+  const url = `${REMOTE_URL}/trpc/${remoteName}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+    "X-LiLiPM-Dev-Principal": JSON.stringify(principal),
+    "X-Execution-Mode": "mcp",
+  };
+  const res = kind === "query"
+    ? await fetch(`${url}?input=${encodeURIComponent(JSON.stringify(input ?? {}))}`, { headers })
+    : await fetch(url, { method: "POST", headers, body: JSON.stringify(input ?? {}) });
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message);
+  return json.result?.data;
+}
+
+// --- JSON-RPC stdio loop --------------------------------------------------------
+function send(msg) {
+  stdout.write(JSON.stringify(msg) + "\n");
+}
+
+function reply(id, result) {
+  send({ jsonrpc: "2.0", id, result });
+}
+
+function replyError(id, code, message) {
+  send({ jsonrpc: "2.0", id, error: { code, message } });
+}
+
+async function handleRequest(req) {
+  const { id, method, params } = req;
+  try {
+    if (method === "initialize") {
+      reply(id, {
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: { tools: {} },
+        serverInfo: { name: "lili-pm", version: "0.1.0" },
+      });
+      return;
+    }
+    if (method === "notifications/initialized" || method === "initialized") {
+      // No response for notifications.
+      return;
+    }
+    if (method === "tools/list") {
+      reply(id, {
+        tools: HARDCODED_CATALOG.map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: { type: "object", additionalProperties: true },
+        })),
+      });
+      return;
+    }
+    if (method === "tools/call") {
+      const tool = HARDCODED_CATALOG.find((t) => t.name === params?.name);
+      if (!tool) { replyError(id, -32602, `unknown tool: ${params?.name}`); return; }
+      const data = await callRemote(tool.remote, tool.kind, params?.arguments ?? {});
+      reply(id, { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
+      return;
+    }
+    if (method === "ping") { reply(id, {}); return; }
+    replyError(id, -32601, `method not found: ${method}`);
+  } catch (err) {
+    replyError(id, -32603, err?.message ?? String(err));
+  }
+}
+
+const rl = readline.createInterface({ input: stdin });
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  let msg;
+  try { msg = JSON.parse(line); } catch { return; }
+  // Only handle requests (with `id`) and notifications (no `id`). Responses come from us.
+  if (msg.method) handleRequest(msg);
+});

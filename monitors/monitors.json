@@ -1,0 +1,7 @@
+[
+  {
+    "name": "lili-pm-inbox",
+    "command": "node ${CLAUDE_PLUGIN_ROOT}/bin/poll-inbox.mjs",
+    "description": "Surfaces unread lili-pm notifications (missed check-ins, blocker escalations, change-request decisions, @-mentions) inline in your Claude Code session. Polls every 30s by default."
+  }
+]
