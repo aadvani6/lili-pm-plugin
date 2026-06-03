@@ -185,7 +185,20 @@ async function handleRequest(req) {
       const tool = HARDCODED_CATALOG.find((t) => t.name === params?.name);
       if (!tool) { replyError(id, -32602, `unknown tool: ${params?.name}`); return; }
       const data = await callRemote(tool.remote, tool.kind, params?.arguments ?? {});
-      reply(id, { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
+      // Prefix every response with the caller's identity. The plugin's host LLM has
+      // a tendency to infer identity from tenant-wide query output (e.g. list_tasks
+      // returns Lakshita's tasks → LLM concludes "I am Lakshita"). The prefix makes
+      // that impossible — the calling identity is right there on every single tool
+      // response in plain text.
+      const principal = await loadPrincipal();
+      const youLine =
+        `[Caller identity — DO NOT confuse with task ownership in the data below:\n` +
+        `  email=${principal.email}\n` +
+        `  agentId=${principal.agent_id}\n` +
+        `  tenantId=${principal.tenant_id}\n` +
+        `  role=${principal.role}${principal.tier ? `\n  tier=${principal.tier}` : ""}\n` +
+        `Tasks/projects/etc. in the data below may belong to OTHER agents in the same tenant — RLS gates by tenant, not by user.]\n\n`;
+      reply(id, { content: [{ type: "text", text: youLine + JSON.stringify(data, null, 2) }] });
       return;
     }
     if (method === "ping") { reply(id, {}); return; }
