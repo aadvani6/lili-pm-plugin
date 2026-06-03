@@ -44,6 +44,12 @@ const GCLOUD = IS_WINDOWS ? "gcloud.cmd" : "gcloud";
 const GCLOUD_OPTS = IS_WINDOWS ? { shell: true, windowsHide: true } : {};
 
 const HARDCODED_CATALOG = [
+  // pm-agents — identity FIRST. Always call whoami before guessing who 'I' am.
+  { name: "pm-agents__whoami",                remote: "pm-agents.whoami",                kind: "query",    description: "**CALL THIS FIRST** at the start of every session. Returns the calling principal's profile: agentId, email, displayName, type (carbon|silicon), status, role, tier, projectRoles[]. Do NOT guess identity from task ownership — list_tasks returns tenant-wide tasks, not 'my tasks'." },
+  { name: "pm-agents__create_agent",          remote: "pm-agents.create_agent",          kind: "mutation", description: "Create a new carbon/silicon agent in the tenant. Used internally by the enrollment script — engineers rarely call this directly." },
+  { name: "pm-agents__assign_project_role",   remote: "pm-agents.assign_project_role",   kind: "mutation", description: "Grant a project role (LEAD/COLLABORATOR/CONTRIBUTOR/ADVISOR/CUSTOMER) to an agent. Idempotent." },
+  { name: "pm-agents__revoke_project_role",   remote: "pm-agents.revoke_project_role",   kind: "mutation", description: "Revoke an agent's project role grant." },
+
   // pm-pulse — daily ritual
   { name: "pm-pulse__submit_morning_checkin",  remote: "pm-pulse.submit_morning_checkin",  kind: "mutation", description: "Submit today's morning check-in. Payload: priorities (1-5 items), oneThing, energy (1-10), notes." },
   { name: "pm-pulse__submit_evening_checkout", remote: "pm-pulse.submit_evening_checkout", kind: "mutation", description: "Submit today's evening check-out. Payload: completed task ids, blockers, commitments, reflection." },
@@ -71,6 +77,11 @@ const HARDCODED_CATALOG = [
   { name: "pm-okr__list_objectives",        remote: "pm-okr.list_objectives",        kind: "query",    description: "List Objectives (optional cycleId filter)." },
   { name: "pm-okr__get_objective",          remote: "pm-okr.get_objective",          kind: "query",    description: "Get an Objective + its Key Results." },
   { name: "pm-okr__update_kr_confidence",   remote: "pm-okr.update_kr_confidence",   kind: "mutation", description: "Update a KR's confidence (1-10). Append-only history." },
+  // pm-systems — business systems hierarchy + SDLC + maturity
+  { name: "pm-systems__list_systems",         remote: "pm-systems.list_systems",         kind: "query",    description: "List business_systems in the tenant; optional filter by sdlc stage (conceive|design|build|validate|operate|retire)." },
+  { name: "pm-systems__get_system",           remote: "pm-systems.get_system",           kind: "query",    description: "Get a system + its active role grants + implementation tracker + 5 recent SDLC transitions." },
+  { name: "pm-systems__get_subsystem_tree",   remote: "pm-systems.get_subsystem_tree",   kind: "query",    description: "Recursive CTE depth-tagged subsystem tree under rootId." },
+  { name: "pm-systems__register_system",      remote: "pm-systems.register_system",      kind: "mutation", description: "Create a BusinessSystem with a named carbon owner. Root systems have parentSystemId=null." },
   // pm-blockers
   { name: "pm-blockers__list_blockers",     remote: "pm-blockers.list_blockers",     kind: "query",    description: "List blockers (open=true filter for unresolved)." },
   { name: "pm-blockers__capture_blocker",   remote: "pm-blockers.capture_blocker",   kind: "mutation", description: "Capture a new blocker (title, severity, optional task/project)." },
