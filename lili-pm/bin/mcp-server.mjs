@@ -47,8 +47,10 @@ const HARDCODED_CATALOG = [
   // pm-agents — identity FIRST. Always call whoami before guessing who 'I' am.
   { name: "pm-agents__whoami",                remote: "pm-agents.whoami",                kind: "query",    description: "**CALL THIS FIRST** at the start of every session. Returns the calling principal's profile: agentId, email, displayName, type (carbon|silicon), status, role, tier, projectRoles[]. Do NOT guess identity from task ownership — list_tasks returns tenant-wide tasks, not 'my tasks'." },
   { name: "pm-agents__create_agent",          remote: "pm-agents.create_agent",          kind: "mutation", description: "Create a new carbon/silicon agent in the tenant. Used internally by the enrollment script — engineers rarely call this directly." },
+  { name: "pm-agents__list_agents",           remote: "pm-agents.list_agents",           kind: "query",    description: "List every agent in the tenant + their project role grants. Filters: includeRetired (default false), type ('carbon'|'silicon')." },
   { name: "pm-agents__assign_project_role",   remote: "pm-agents.assign_project_role",   kind: "mutation", description: "Grant a project role (LEAD/COLLABORATOR/CONTRIBUTOR/ADVISOR/CUSTOMER) to an agent. Idempotent." },
   { name: "pm-agents__revoke_project_role",   remote: "pm-agents.revoke_project_role",   kind: "mutation", description: "Revoke an agent's project role grant." },
+  { name: "pm-agents__offboard_agent",        remote: "pm-agents.offboard_agent",        kind: "mutation", description: "T3-only off-boarding: status→retired, revoke all grants, optionally reassign open tasks to fallback owner. Used when an engineer leaves or rotates off." },
 
   // pm-pulse — daily ritual
   { name: "pm-pulse__submit_morning_checkin",  remote: "pm-pulse.submit_morning_checkin",  kind: "mutation", description: "Submit today's morning check-in. Payload: priorities (1-5 items), oneThing, energy (1-10), notes." },
