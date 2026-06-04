@@ -25,10 +25,15 @@ like:
 /plugin install lili-pm@lili
 ```
 
-**Step 3 — wire your dev principal:**
-Create `~/.claude/plugins/lili-pm/principal.json` containing the JSON your
-admin sent you. The plugin's MCP server + background monitor read this file
-on every call. Do not check this file into git.
+**Step 3 — identity (usually nothing to do):**
+As of v0.3.0 the plugin derives your identity from your **active gcloud account**
+(the email from `gcloud config get-value account`) — so if you signed in as your
+`@lilisolutions.ai` address in Step 1, you're done. An admin still has to have
+enrolled that email once (`enroll-engineer.mjs`).
+
+Only create a `principal.json` if you need to **override** the gcloud account —
+e.g. you sign in to gcloud with a different email, or you need an explicit
+tenant/role for admin ops. It wins over the derived identity. Do not commit it.
 
 **macOS / Linux:**
 ```bash
@@ -103,7 +108,7 @@ items surface inline in your session (no Slack, no email).
 | Layer | What it does |
 |---|---|
 | 1. SA-token ingress | Every HTTP call carries a Bearer ID token minted via `gcloud auth print-identity-token --impersonate-service-account=pm-<skill>@lili-pm-staging`. Cloud Run verifies the token + the SA's `roles/run.invoker` binding. Only members of `lili-pm-eng@` can mint these tokens. |
-| 2. Per-engineer attribution | Your dev principal (from `principal.json`) travels in the `X-LiLiPM-Dev-Principal` header. Audit lines record the action against **your** agent row, not a shared default. |
+| 2. Per-engineer attribution | Your identity travels in the `X-LiLiPM-Dev-Principal` header so audit lines record the action against **your** agent row, not a shared default. By default it's derived from your gcloud account email (`{email, tenant_id}`) and the server resolves your `agent_id` by email within the tenant under RLS. A `principal.json` / `LILIPM_PRINCIPAL` overrides this when present. |
 
 This is the same model lili-pm-app uses for the `claude mcp add` flow; the
 plugin just packages it.

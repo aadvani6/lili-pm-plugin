@@ -14,8 +14,15 @@
  * Zero dependencies — plugin dirs are copied to a cache without `npm install`.
  */
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, platform } from "node:os";
 import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileP = promisify(execFile);
+const IS_WINDOWS = platform() === "win32";
+const GCLOUD = IS_WINDOWS ? "gcloud.cmd" : "gcloud";
+const GCLOUD_OPTS = IS_WINDOWS ? { shell: true, windowsHide: true } : {};
 
 const BOM = /^﻿/;
 
@@ -68,7 +75,38 @@ export async function tryLoadPrincipal() {
   return lastErr ? { ok: false, ...lastErr } : { ok: false, reason: "missing", path: PRINCIPAL_PATH };
 }
 
-/** A human-actionable message for a failed tryLoadPrincipal() result. */
+/** The active gcloud account email, or null if gcloud is unavailable/unset. */
+export async function activeGcloudAccount() {
+  try {
+    const { stdout } = await execFileP(GCLOUD, ["config", "get-value", "account"], GCLOUD_OPTS);
+    const email = stdout.trim();
+    return email && email !== "(unset)" ? email : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Identity with nothing to hand-configure: an explicit principal (file or
+ * LILIPM_PRINCIPAL env) wins; otherwise derive { email, tenant_id } from the
+ * engineer's active gcloud account. The server resolves agent_id from the email
+ * within the tenant — so the engineer never writes a principal.json.
+ *
+ * Returns the same shape as tryLoadPrincipal(): { ok, principal, source } | { ok:false, ... }.
+ */
+export async function loadPrincipal({ tenant } = {}) {
+  const res = await tryLoadPrincipal();
+  if (res.ok) return res;
+  // Only auto-derive when nothing is configured. A present-but-broken file
+  // (reason "unparseable") should surface its error, not be silently bypassed.
+  if (res.reason === "missing" && tenant) {
+    const email = await activeGcloudAccount();
+    if (email) return { ok: true, principal: { email, tenant_id: tenant }, source: `gcloud:${email}` };
+  }
+  return res;
+}
+
+/** A human-actionable message for a failed tryLoadPrincipal()/loadPrincipal() result. */
 export function setupMessage(res) {
   if (res.reason === "unparseable") {
     return `lili-pm: found your principal at ${res.path} but it isn't valid JSON (${res.detail}). ` +
@@ -76,8 +114,10 @@ export function setupMessage(res) {
       `can write UTF-16, which breaks parsing: '<json>' | Set-Content -Encoding utf8 "${PRINCIPAL_PATH}".`;
   }
   return [
-    `lili-pm: your dev principal isn't configured yet, so I can't identify you (whoami).`,
-    `Create it at:`,
+    `lili-pm: I can't identify you (whoami). The easiest fix is to sign in to gcloud —`,
+    `the plugin derives your identity from your active account:  gcloud auth login`,
+    `(then /reload-plugins). If you use a different account for LiLi, set one explicitly`,
+    `by creating a principal at:`,
     `  ${PRINCIPAL_PATH}`,
     `with the JSON your admin sent (from enroll-engineer.mjs), e.g.:`,
     `  {"email":"you@lilisolutions.ai","tenant_id":"…","agent_id":"…","role":"LEAD"}`,

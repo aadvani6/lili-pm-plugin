@@ -15,13 +15,14 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { platform } from "node:os";
-import { tryLoadPrincipal, setupMessage } from "./principal.mjs";
+import { loadPrincipal as resolvePrincipalIdentity, setupMessage } from "./principal.mjs";
 
 const execFileP = promisify(execFile);
 
 const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-51611244970.us-central1.run.app";
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
 const POLL_INTERVAL_MS = Number(process.env.LILIPM_POLL_INTERVAL_MS ?? 30_000);
+const TENANT = process.env.LILIPM_TENANT ?? "11111111-1111-1111-1111-111111111111";
 
 // On Windows the Google Cloud SDK installs `gcloud.cmd` (a batch wrapper).
 // Node's `execFile` cannot run `.cmd` files directly — must go via the shell.
@@ -56,7 +57,7 @@ async function listUnread(principal) {
   return json.result?.data ?? [];
 }
 
-const res = await tryLoadPrincipal();
+const res = await resolvePrincipalIdentity({ tenant: TENANT });
 if (!res.ok) {
   console.log(JSON.stringify({ type: "lili-pm.setup_required", message: setupMessage(res) }));
   process.exit(0);

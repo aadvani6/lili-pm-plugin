@@ -9,6 +9,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.3.0] — 2026-06-04
+
+### Changed
+- **`principal.json` is now optional — identity is derived from your gcloud account.**
+  If no principal file/env is configured, the plugin sends `{ email, tenant_id }`
+  (email from `gcloud config get-value account`, tenant from `LILIPM_TENANT`) and
+  the server resolves your `agent_id` by email within the tenant, under RLS. So the
+  common path is: `gcloud auth login` → install → it works. No hand-written file,
+  no UUIDs, no UTF-16 trap. A `principal.json` / `LILIPM_PRINCIPAL` still wins when
+  present (different account, explicit tenant/role for admin ops).
+  - More secure than the old file: an engineer can no longer hand-assert
+    `agent_id`/`role` — the server resolves them from the agent row.
+
+> **Requires the matching server change** (in-tenant email→agent resolution) to be
+> deployed first. Flagged for Ashish review — it changes the auth-resolution path,
+> though it needs no new DB privileges (resolution runs under the caller's
+> tenant-scoped RLS, not a SECURITY DEFINER bypass).
+
 ## [0.2.1] — 2026-06-04
 
 ### Fixed

@@ -5,7 +5,8 @@
       "args": ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-server.mjs"],
       "env": {
         "LILIPM_REMOTE_URL": "${LILIPM_REMOTE_URL:-https://lili-pm-app-51611244970.us-central1.run.app}",
-        "LILIPM_PROJECT": "${LILIPM_PROJECT:-lili-pm-staging}"
+        "LILIPM_PROJECT": "${LILIPM_PROJECT:-lili-pm-staging}",
+        "LILIPM_TENANT": "${LILIPM_TENANT:-11111111-1111-1111-1111-111111111111}"
       }
     }
   }

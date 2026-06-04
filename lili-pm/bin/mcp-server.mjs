@@ -27,12 +27,16 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stdin, stdout } from "node:process";
 import readline from "node:readline";
-import { tryLoadPrincipal, setupMessage } from "./principal.mjs";
+import { loadPrincipal as resolvePrincipalIdentity, setupMessage } from "./principal.mjs";
 
 const execFileP = promisify(execFile);
 
 const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-51611244970.us-central1.run.app";
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
+// Deployment-constant tenant (like LILIPM_PROJECT). Used when identity is derived
+// from the engineer's gcloud account: the plugin sends { email, tenant_id } and the
+// server resolves agent_id by email within this tenant — no hand-written principal.
+const TENANT = process.env.LILIPM_TENANT ?? "11111111-1111-1111-1111-111111111111";
 const PROTOCOL_VERSION = "2024-11-05";
 
 // Single source of truth for the server version: read it from plugin.json at
@@ -137,7 +141,7 @@ async function mintToken(skill) {
 let principalCache = null;
 async function loadPrincipal() {
   if (principalCache) return principalCache;
-  const res = await tryLoadPrincipal();
+  const res = await resolvePrincipalIdentity({ tenant: TENANT });
   if (!res.ok) throw new Error(setupMessage(res));
   principalCache = res.principal;
   return principalCache;
@@ -212,9 +216,9 @@ async function handleRequest(req) {
       const youLine =
         `[Caller identity — DO NOT confuse with task ownership in the data below:\n` +
         `  email=${principal.email}\n` +
-        `  agentId=${principal.agent_id}\n` +
+        `  agentId=${principal.agent_id ?? "(resolved server-side from email)"}\n` +
         `  tenantId=${principal.tenant_id}\n` +
-        `  role=${principal.role}${principal.tier ? `\n  tier=${principal.tier}` : ""}\n` +
+        `  role=${principal.role ?? "(resolved server-side)"}${principal.tier ? `\n  tier=${principal.tier}` : ""}\n` +
         `Tasks/projects/etc. in the data below may belong to OTHER agents in the same tenant — RLS gates by tenant, not by user.]\n\n`;
       reply(id, { content: [{ type: "text", text: youLine + JSON.stringify(data, null, 2) }] });
       return;
