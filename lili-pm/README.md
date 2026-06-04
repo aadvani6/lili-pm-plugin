@@ -119,7 +119,7 @@ point at a different deployment.
 
 ## Troubleshooting
 
-**Monitor prints "setup_required":** create `principal.json` (Step 3 above), then run `/reload-plugins`.
+**Monitor prints "setup_required" / tools say your principal isn't configured:** create `principal.json` (Step 3 above), then run `/reload-plugins`. The message tells you the exact path and command. If you're on Windows and it says the file "isn't valid JSON", you saved it as UTF-16 — re-save with `Set-Content -Encoding utf8`. Escape hatch: set the `LILIPM_PRINCIPAL` env var to the JSON (or a path to it) before launching Claude Code. The plugin also reads `~/.claude/plugins/data/lili-pm-lili/principal.json`, which survives an uninstall/reinstall.
 
 **Tools fail with "Reauthentication failed":** run `gcloud auth login`.
 

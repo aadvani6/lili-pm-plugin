@@ -14,30 +14,20 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile } from "node:fs/promises";
-import { homedir, platform } from "node:os";
-import { join } from "node:path";
+import { platform } from "node:os";
+import { tryLoadPrincipal, setupMessage } from "./principal.mjs";
 
 const execFileP = promisify(execFile);
 
 const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-51611244970.us-central1.run.app";
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
 const POLL_INTERVAL_MS = Number(process.env.LILIPM_POLL_INTERVAL_MS ?? 30_000);
-const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
 
 // On Windows the Google Cloud SDK installs `gcloud.cmd` (a batch wrapper).
 // Node's `execFile` cannot run `.cmd` files directly — must go via the shell.
 const IS_WINDOWS = platform() === "win32";
 const GCLOUD = IS_WINDOWS ? "gcloud.cmd" : "gcloud";
 const GCLOUD_OPTS = IS_WINDOWS ? { shell: true, windowsHide: true } : {};
-
-async function loadPrincipal() {
-  try {
-    return JSON.parse(await readFile(PRINCIPAL_PATH, "utf8"));
-  } catch {
-    return null;
-  }
-}
 
 let tokenCache = null;
 async function mintToken() {
@@ -66,14 +56,12 @@ async function listUnread(principal) {
   return json.result?.data ?? [];
 }
 
-const principal = await loadPrincipal();
-if (!principal) {
-  console.log(JSON.stringify({
-    type: "lili-pm.setup_required",
-    message: `lili-pm: your dev principal isn't configured yet. Paste the JSON your admin sent you into ${PRINCIPAL_PATH} (format: {"email":"...","tenant_id":"...","agent_id":"...","role":"LEAD"}), then run /reload-plugins.`,
-  }));
+const res = await tryLoadPrincipal();
+if (!res.ok) {
+  console.log(JSON.stringify({ type: "lili-pm.setup_required", message: setupMessage(res) }));
   process.exit(0);
 }
+const principal = res.principal;
 
 const seen = new Set();
 console.log(JSON.stringify({ type: "lili-pm.monitor_started", agent: principal.email, polling_ms: POLL_INTERVAL_MS }));

@@ -9,6 +9,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.2.1] — 2026-06-04
+
+### Fixed
+- **Onboarding identity failures are now self-explaining.** `whoami` (and every
+  tool) used to fail with a bare `ENOENT … principal.json`. Principal loading is
+  factored into `bin/principal.mjs` (shared by the MCP server + inbox monitor) and now:
+  - returns a clear, copy-pasteable setup message instead of a raw ENOENT;
+  - decodes UTF-16 / BOM, so a `principal.json` saved by PowerShell's default
+    `Set-Content`/Notepad parses instead of silently failing as "not configured";
+  - falls back to Claude Code's managed data dir (`~/.claude/plugins/data/lili-pm-lili/`),
+    which survives "delete cache + reinstall";
+  - honors a `LILIPM_PRINCIPAL` env override (inline JSON or a file path) as an escape hatch.
+
 ## [0.2.0] — 2026-06-04
 
 ### Fixed

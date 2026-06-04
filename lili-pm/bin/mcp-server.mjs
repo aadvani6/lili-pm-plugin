@@ -21,19 +21,18 @@
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-import { homedir, platform } from "node:os";
+import { platform } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stdin, stdout } from "node:process";
 import readline from "node:readline";
+import { tryLoadPrincipal, setupMessage } from "./principal.mjs";
 
 const execFileP = promisify(execFile);
 
 const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-51611244970.us-central1.run.app";
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
-const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
 const PROTOCOL_VERSION = "2024-11-05";
 
 // Single source of truth for the server version: read it from plugin.json at
@@ -138,8 +137,9 @@ async function mintToken(skill) {
 let principalCache = null;
 async function loadPrincipal() {
   if (principalCache) return principalCache;
-  const raw = await readFile(PRINCIPAL_PATH, "utf8");
-  principalCache = JSON.parse(raw);
+  const res = await tryLoadPrincipal();
+  if (!res.ok) throw new Error(setupMessage(res));
+  principalCache = res.principal;
   return principalCache;
 }
 
