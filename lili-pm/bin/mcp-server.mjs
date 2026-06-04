@@ -22,8 +22,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { stdin, stdout } from "node:process";
 import readline from "node:readline";
 
@@ -33,6 +35,19 @@ const REMOTE_URL = process.env.LILIPM_REMOTE_URL ?? "https://lili-pm-app-5161124
 const REMOTE_PROJECT = process.env.LILIPM_PROJECT ?? "lili-pm-staging";
 const PRINCIPAL_PATH = join(homedir(), ".claude", "plugins", "lili-pm", "principal.json");
 const PROTOCOL_VERSION = "2024-11-05";
+
+// Single source of truth for the server version: read it from plugin.json at
+// startup. Hardcoding it here previously let serverInfo.version drift away from
+// the manifest — the manifest stayed "0.1.0" through several catalog changes,
+// so clients never saw a new version and Claude Code never re-pulled the plugin.
+// Reading it dynamically makes that drift impossible.
+const PLUGIN_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
+let PLUGIN_VERSION = "0.0.0";
+try {
+  PLUGIN_VERSION = JSON.parse(
+    readFileSync(join(PLUGIN_DIR, ".claude-plugin", "plugin.json"), "utf8"),
+  ).version ?? PLUGIN_VERSION;
+} catch { /* fall back to 0.0.0 if the manifest can't be read */ }
 
 // Cross-platform gcloud binary resolution. On Windows the Google Cloud SDK
 // installs `gcloud.cmd` (a batch wrapper) — Node's `execFile` cannot run .cmd
@@ -50,7 +65,8 @@ const HARDCODED_CATALOG = [
   { name: "pm-agents__list_agents",           remote: "pm-agents.list_agents",           kind: "query",    description: "List every agent in the tenant + their project role grants. Filters: includeRetired (default false), type ('carbon'|'silicon')." },
   { name: "pm-agents__assign_project_role",   remote: "pm-agents.assign_project_role",   kind: "mutation", description: "Grant a project role (LEAD/COLLABORATOR/CONTRIBUTOR/ADVISOR/CUSTOMER) to an agent. Idempotent." },
   { name: "pm-agents__revoke_project_role",   remote: "pm-agents.revoke_project_role",   kind: "mutation", description: "Revoke an agent's project role grant." },
-  { name: "pm-agents__offboard_agent",        remote: "pm-agents.offboard_agent",        kind: "mutation", description: "T3-only off-boarding: status→retired, revoke all grants, optionally reassign open tasks to fallback owner. Used when an engineer leaves or rotates off." },
+  { name: "pm-agents__plan_offboard",         remote: "pm-agents.plan_offboard",         kind: "query",    description: "**Call before offboard_agent.** Inspects a departing agent's open tasks grouped by project and suggests a specific reassignment target per project (active LEAD, else COLLABORATOR/CONTRIBUTOR). Returns byProject[].{taskIds, candidates, suggestedToAgentId} + tasksWithoutProject. Lets you reassign per-project instead of dumping everything on one fallback." },
+  { name: "pm-agents__offboard_agent",        remote: "pm-agents.offboard_agent",        kind: "mutation", description: "T3-only off-boarding: status→retired, revoke all grants, reassign open tasks. Prefer per-target routing: reassignments:[{toAgentId, taskIds}] (build from plan_offboard); reassignTasksTo is a global fallback for uncovered tasks. Uncovered tasks come back as unassignedRemaining." },
 
   // pm-pulse — daily ritual
   { name: "pm-pulse__submit_morning_checkin",  remote: "pm-pulse.submit_morning_checkin",  kind: "mutation", description: "Submit today's morning check-in. Payload: priorities (1-5 items), oneThing, energy (1-10), notes." },
@@ -165,7 +181,7 @@ async function handleRequest(req) {
       reply(id, {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: "lili-pm", version: "0.1.0" },
+        serverInfo: { name: "lili-pm", version: PLUGIN_VERSION },
       });
       return;
     }

@@ -4,16 +4,51 @@ description: Submit my morning pulse (priorities, oneThing, energy, optional not
 
 # Morning Pulse
 
-Help the user submit their morning check-in for today via the `pm-pulse.submit_morning_checkin` tool.
+A morning check-in is not a blank form — it's a 60-second **recall + commit**
+ritual. Load the user's context first so both you and they start the day
+informed, *then* capture the pulse. Don't just ask "what are your priorities?"
+cold.
 
-The pulse payload requires:
-- `priorities` — 1 to 5 short strings describing what the user plans to focus on today
-- `oneThing` — the single most important outcome for today (one sentence)
-- `energy` — optional 1-10 self-rating of energy/readiness
-- `notes` — optional freeform notes
+## Phase 1 — load context (do this before asking anything)
 
-If the user just says "submit my morning pulse" without details, ask them for priorities + oneThing in a single turn. Be brief — this is a 30-second ritual, not an interview.
+Issue these reads **in parallel** (they're independent):
+- `pm-agents.whoami` — who is checking in (name, role, tier). Never assume.
+- `pm-task-reader.list_tasks_due_today` — what's actually on the plate today.
+- `pm-blockers.list_blockers` `{open:true}` — what's stuck and might derail them.
+- `pm-pulse.get_my_pulse_today` — has a pulse already landed today? (avoid a dup).
+- `pm-pulse.get_pulses_for_user` `{agentId:<self>, limit:1}` — yesterday's
+  evening commitments, so today picks up where they left off.
+- `pm-notifications.list_inbox` `{unreadOnly:true}` — anything waiting on them.
+- `pm-okr.list_objectives` — KRs they own whose confidence is low/at-risk.
 
-After submission, confirm the status (`morning_done`) and the date the row landed under. Mention they can run `/lili-pm:check-inbox` to see any reminders or @-mentions waiting for them.
+If a pulse already exists for today, tell them and ask whether to update it
+rather than submitting a duplicate.
 
-If the tool returns an error indicating the principal isn't configured, point the user at `~/.claude/plugins/lili-pm/principal.json` setup.
+## Phase 2 — reflect it back (context for the user)
+
+Give a tight digest so they *recall* rather than guess. For example:
+
+> Morning, {name}. Today you have **{N} tasks due** ({1-2 titles}), **{K} open
+> blockers** ({worst one}), and last night you committed to **"{commitment}"**.
+> {M} unread inbox items. KR "{kr}" is at confidence {n}/10.
+
+Keep it to a few lines. This is the part Marcelo flagged as missing — the
+ritual should help them remember the landscape, not just dump a form.
+
+## Phase 3 — capture the pulse
+
+Now propose a pulse drawn from the context, and let them adjust:
+- `priorities` — 1–5 short strings. **Seed them from today's due tasks +
+  yesterday's carry-over commitments**, don't make the user invent from scratch.
+- `oneThing` — the single most important outcome today (one sentence). Suggest
+  the highest-leverage item (e.g. the task unblocking others, or the at-risk KR).
+- `energy` — optional 1–10 self-rating.
+- `notes` — optional freeform.
+
+Submit via `pm-pulse.submit_morning_checkin`. Confirm the status (`morning_done`)
+and the date the row landed under. If anything looked urgent in Phase 1 (a fresh
+escalation, a red blocker), point to it and offer the right next step
+(`/lili-pm:check-inbox`, `pm-blockers.resolve_blocker`).
+
+If the tool returns a "principal not configured" error, point the user at
+`~/.claude/plugins/lili-pm/principal.json` setup.

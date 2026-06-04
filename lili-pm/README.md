@@ -3,8 +3,8 @@
 LiLi project management, inside Claude Code. Wires the 130+ tools of the
 [lili-pm-app](https://github.com/lilisolutionsai/lili-pm-spec/tree/main/apps/lili-pm-app)
 service (tasks, pulses, projects, OKRs, systems, blockers, change requests, …)
-as namespaced MCP tools, ships 4 high-leverage skills for daily rituals, and
-surfaces unread notifications inline via a background monitor.
+as namespaced MCP tools, ships a PM operating-context skill plus 4 high-leverage
+ritual skills, and surfaces unread notifications inline via a background monitor.
 
 ## Install
 
@@ -84,7 +84,10 @@ list. Examples: `pm-task-reader.list_tasks_due_today`,
 `pm-pulse.submit_morning_checkin`, `pm-projects.advance_gate`,
 `pm-okr.update_kr_confidence`.
 
-### Skills (4)
+### Skills (5)
+- `lili-pm` — **operating context**, auto-invoked at the start of a session so the
+  agent is grounded in the PM domain (entities, identity-first rule, tool map)
+  before any `pm-*` call, instead of treating the session as a coding task.
 - `/lili-pm:morning-pulse` — daily morning check-in (priorities, oneThing, energy)
 - `/lili-pm:evening-checkout` — daily evening check-out (completed, blockers, commitments)
 - `/lili-pm:check-inbox` — review pending notifications
