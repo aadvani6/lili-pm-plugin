@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "lili": {
+      "source": {
+        "source": "github",
+        "repo": "lilisolutionsai/lili-pm-claude-plugin"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "lili-pm@lili": true
+  }
+}
