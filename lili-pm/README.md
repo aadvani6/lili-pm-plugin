@@ -89,10 +89,13 @@ list. Examples: `pm-task-reader.list_tasks_due_today`,
 `pm-pulse.submit_morning_checkin`, `pm-projects.advance_gate`,
 `pm-okr.update_kr_confidence`.
 
-### Skills (5)
+### Skills (6)
 - `lili-pm` — **operating context**, auto-invoked at the start of a session so the
   agent is grounded in the PM domain (entities, identity-first rule, tool map)
   before any `pm-*` call, instead of treating the session as a coding task.
+- `business-setup` — guided **owner onboarding**: register business systems,
+  create projects, add people, assign roles (+ optional OKRs; + offboarding).
+  Distinct from the engineer plugin-install flow.
 - `/lili-pm:morning-pulse` — daily morning check-in (priorities, oneThing, energy)
 - `/lili-pm:evening-checkout` — daily evening check-out (completed, blockers, commitments)
 - `/lili-pm:check-inbox` — review pending notifications

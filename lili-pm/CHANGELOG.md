@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.4.0] — 2026-06-06
+
+### Added
+- **`business-setup` skill** — guided OWNER onboarding (distinct from engineer
+  plugin install): register business systems → create projects → add people →
+  assign roles, with optional OKRs and the offboarding pair for departures. Per
+  the 2026-06-06 sync (onboarding scope expanded to full business setup).
+- **Setup write-tools** exposed for it: `pm-projects.create_project`,
+  `pm-okr.create_objective`, `pm-okr.create_kr` (each with a real input schema),
+  and `pm-systems.register_system` now advertises its full input shape.
+
 ## [0.3.1] — 2026-06-06
 
 ### Fixed
