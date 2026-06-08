@@ -85,10 +85,10 @@ const HARDCODED_CATALOG = [
   { name: "pm-task-reader__count_tasks",          remote: "pm-task-reader.count_tasks",          kind: "query",    description: "Count tasks visible to the tenant." },
   // pm-task-writer
   { name: "pm-task-writer__create_task",          remote: "pm-task-writer.create_task",          kind: "mutation", description: "Create a task." },
-  { name: "pm-task-writer__transition_status",    remote: "pm-task-writer.transition_status",    kind: "mutation", description: "Transition a task's status along the FSM (todo→in_progress→done; etc.)." },
+  { name: "pm-task-writer__transition_status",    remote: "pm-task-writer.transition_status",    kind: "mutation", description: "Transition a task's status along the FSM. Input: { id: uuid, to: status } where status is todo|in_progress|blocked|done.", input: { type: "object", properties: { id: { type: "string", format: "uuid" }, to: { type: "string", description: "target status: todo|in_progress|blocked|done" } }, required: ["id", "to"], additionalProperties: false } },
   { name: "pm-task-writer__attach_blocker",       remote: "pm-task-writer.attach_blocker",       kind: "mutation", description: "Attach a blocker to a task; flips task to 'blocked'." },
   { name: "pm-task-writer__update_task",          remote: "pm-task-writer.update_task",          kind: "mutation", description: "Edit a task's title / doDate / definitionOfDone / priorityRank." },
-  { name: "pm-task-writer__assign_task",          remote: "pm-task-writer.assign_task",          kind: "mutation", description: "Reassign a task to a different agent." },
+  { name: "pm-task-writer__assign_task",          remote: "pm-task-writer.assign_task",          kind: "mutation", description: "Reassign a task to a different agent. Input: { id: uuid (task), assigneeId: uuid (agent) }.", input: { type: "object", properties: { id: { type: "string", format: "uuid" }, assigneeId: { type: "string", format: "uuid" } }, required: ["id", "assigneeId"], additionalProperties: false } },
   // pm-projects
   { name: "pm-projects__list_projects",      remote: "pm-projects.list_projects",      kind: "query",    description: "List projects in my tenant." },
   { name: "pm-projects__get_project",        remote: "pm-projects.get_project",        kind: "query",    description: "Get one project + its gates + recent health snapshots." },
@@ -109,7 +109,7 @@ const HARDCODED_CATALOG = [
   { name: "pm-blockers__resolve_blocker",   remote: "pm-blockers.resolve_blocker",   kind: "mutation", description: "Mark a blocker resolved with resolution notes." },
   // pm-notifications
   { name: "pm-notifications__list_inbox",         remote: "pm-notifications.list_inbox",         kind: "query",    description: "My notification inbox; pass {unreadOnly:true} for fresh items." },
-  { name: "pm-notifications__mark_read",          remote: "pm-notifications.mark_read",          kind: "mutation", description: "Mark notifications as read by id[]." },
+  { name: "pm-notifications__mark_read",          remote: "pm-notifications.mark_read",          kind: "mutation", description: "Mark notifications as read. Input MUST be { ids: string[] } — an ARRAY of notification UUIDs (1–100), even for one id; not a bare string.", input: { type: "object", properties: { ids: { type: "array", items: { type: "string", format: "uuid" }, minItems: 1, maxItems: 100, description: "notification UUIDs to mark read" } }, required: ["ids"], additionalProperties: false } },
   { name: "pm-notifications__get_my_preferences", remote: "pm-notifications.get_my_preferences", kind: "query",    description: "Get my per-category notification preferences (enabled, preferred UTC time, days of week)." },
   { name: "pm-notifications__set_my_preferences", remote: "pm-notifications.set_my_preferences", kind: "mutation", description: "Set my preferences for one category (pulse_reminder_morning|pulse_reminder_evening|weekly_plan_reminder|…). Upsert." },
   // pm-inbox
@@ -198,7 +198,11 @@ async function handleRequest(req) {
         tools: HARDCODED_CATALOG.map((t) => ({
           name: t.name,
           description: t.description,
-          inputSchema: { type: "object", additionalProperties: true },
+          // Advertise the tool's real input shape when known. Without this the host
+          // LLM guesses the shape and sends wrong types (e.g. a string where an
+          // array is required) → the tRPC procedure rejects with a Zod "invalid
+          // type" error before running. Falls back to permissive for un-annotated tools.
+          inputSchema: t.input ?? { type: "object", additionalProperties: true },
         })),
       });
       return;

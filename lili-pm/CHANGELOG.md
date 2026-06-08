@@ -9,6 +9,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.3.1] — 2026-06-06
+
+### Fixed
+- **"invalid type" errors when calling tools** (e.g. `pm-notifications.mark_read`).
+  `tools/list` advertised a permissive `additionalProperties` schema for every
+  tool, so the host LLM guessed the input shape and sent wrong types (a bare
+  string where `{ ids: string[] }` was required) → the tRPC procedure rejected it
+  with a Zod invalid-type error before running. Tools can now carry a real
+  `input` JSON schema; added accurate ones for `mark_read`, `transition_status`,
+  and `assign_task`. (The hosted OAuth MCP server already advertises full schemas
+  derived from the procedures, so it never had this class of bug.)
+
 ## [0.3.0] — 2026-06-04
 
 ### Changed
