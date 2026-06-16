@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.5.0] — 2026-06-12
+
+### Changed
+- **gcloud-free auth.** The plugin's MCP server is now the hosted **OAuth** server
+  (`lili-pm-mcp-server`, HTTP transport) instead of the local stdio server that
+  required `gcloud auth login` + service-account impersonation. Auth is now a
+  one-time browser Google sign-in via `/mcp` → Authenticate (the server mints the
+  per-skill SA tokens server-side). **No more gcloud, no more reauth lapses.**
+  Same `pm-*` tool catalog (derived from the same tRPC router), so all skills are
+  unchanged. First-time setup: update the plugin, then run `/mcp` and authenticate.
+
 ## [0.4.0] — 2026-06-06
 
 ### Added
