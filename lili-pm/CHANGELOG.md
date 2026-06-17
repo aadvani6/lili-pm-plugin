@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.6.0] — 2026-06-16
+
+### Changed
+- **Zero-config connector OAuth.** The MCP server now supports **Dynamic Client
+  Registration**, so connectors self-register — no pre-set OAuth Client ID needed.
+  `.mcp.json` drops the `oauth` block; it's just `{type, url}`. Fixes the desktop-app
+  error "Automatic client registration isn't supported by the MCP server." First-time
+  setup is now simply: update the plugin → run `/mcp` (or click Connect) → Google
+  sign-in. Works on the Claude desktop app and the CLI. Server issues **public PKCE
+  clients** (no secret disclosed).
+
 ## [0.5.0] — 2026-06-12
 
 ### Changed

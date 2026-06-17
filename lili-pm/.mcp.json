@@ -2,11 +2,7 @@
   "mcpServers": {
     "lili-pm": {
       "type": "http",
-      "url": "https://lili-pm-mcp-server-51611244970.us-central1.run.app/mcp",
-      "oauth": {
-        "clientId": "51611244970-4e6970vn97fft2f99ase5rdekltkoqho.apps.googleusercontent.com",
-        "callbackPort": 8080
-      }
+      "url": "https://lili-pm-mcp-server-51611244970.us-central1.run.app/mcp"
     }
   }
 }
