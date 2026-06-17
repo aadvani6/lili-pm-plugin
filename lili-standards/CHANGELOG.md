@@ -2,6 +2,17 @@
 
 All notable changes to the `lili-standards` plugin will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.1.1] — 2026-06-17
+
+Dry-run testing pass — guidance clarifications, no rule changes.
+
+### Changed
+- `python-standards` SKILL.md — explicit instruction to cite the kebab-case rule ID only (each Python rule appears twice in the source files: `R1` source-numbering AND `eh-bare-except` kebab-case; dry-run produced mixed output).
+- `firebase-standards` SKILL.md — added cross-rule-set dedup guidance. When a single line of code violates rules from two rule sets at once (e.g., `TSEC005` + `DPRF002` on the same `db.select()`), surface ONE primary finding with a single-line reference to the other rule, not two near-duplicate findings.
+- `cloud-ops-standards` SKILL.md — added cross-section context for IAM reviews on HIPAA-bearing projects. When reviewing §5.2 on a project that appears in §5.8's HIPAA-bearing budget catalog, broad roles (`Editor` / `Owner`) deserve secondary-concern flags even though §5.2 doesn't enumerate that. Surfaces §5.2 + §5.7 together for the engineer.
+
+No rule content changed. Same 56 + 85 + 11 rules / sections. Same skill names, same plugin manifest.
+
 ## [0.1.0] — 2026-06-17
 
 Initial release.

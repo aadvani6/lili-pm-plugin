@@ -129,6 +129,12 @@ For "clean" rule sets (no findings), just say so at the end:
 
 Every finding must cite a `rule_id` from the loaded rule file (e.g., `SEC001`, `TSEC003`, `DSEC001`). Source IDs are preserved exactly — never kebab-case them. Engineers grep the rule ID and find the exact rule definition.
 
+### 7. Cross-rule-set dedup
+
+A single line of code can violate rules from two rule sets at once (e.g., a `publicProcedure` calling `db.select().from(users)` without scoping triggers BOTH `TSEC005` (public exposes all rows) and `DPRF002` (no `.limit()`)). Both findings are technically valid but the engineer reading the review sees adjacent near-duplicates.
+
+**Rule:** when two rule sets flag essentially the same issue on the same line, surface ONE primary finding (pick the one with more severe security implications) and reference the other in a single line: *"Also covered by `DPRF002` (no `.limit()` on the query)."* Don't pad the review with redundant fix code — one `**Fix:**` block per line of code, not per rule.
+
 ## Hard constraints
 
 - **No PHI / PII / secret values** in output. Describe what you flagged; don't echo it.

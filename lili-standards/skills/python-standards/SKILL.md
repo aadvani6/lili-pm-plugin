@@ -95,6 +95,8 @@ For "clean" categories (no findings), just say so at the end:
 
 Every finding must cite a `rule_id` from the loaded category file (e.g., `hc-hardcoded-secret`). This is the contract — engineers can grep the rule ID and find the exact rule definition.
 
+**Cite the kebab-case rule ID only.** Each rule appears twice in the source files — once as `R1` (source-standard numbering, internal-only) and once as the kebab-case ID (`eh-bare-except`). The kebab-case form is the stable identifier; engineers grep on that, the code-review-agent dedup keys on that. Don't mix the two in output.
+
 ## Hard constraints
 
 - **No PHI / PII / secret values** in output. If the violation involves a leaked credential, describe the leak — don't echo the credential value. (HIPAA + audit-trail requirement.)

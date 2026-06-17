@@ -88,6 +88,16 @@ For "clean" sections, just say so:
 
 Every finding cites a `§5.x` from the cloud-ops standards plan. Engineers can grep the section number and find the exact standard.
 
+### 6. Cross-section context — IAM reviews on HIPAA-bearing projects
+
+When reviewing IAM on a project, briefly check whether the project appears in [`cost-management.md`](../../rules/cloud-ops/cost-management.md)'s budget catalog as **HIPAA-bearing prod** (e.g., `lili-md-voice-agent`, `lili-payer-review-dc766`, `lili-md-ai-scribe-dev`, `lili-ecw-automation-staging`). If so:
+
+- Broad roles (`roles/editor`, `roles/owner`) deserve harsher scrutiny than the bare §5.2 rules — flag them as a secondary concern even though §5.2 doesn't enumerate "narrow role X is preferred."
+- Cross-project bindings into HIPAA-bearing projects from non-HIPAA projects need to be justified in the PR description.
+- Suggest the narrower role per use case: `roles/run.developer`, `roles/datastore.user`, `roles/secretmanager.secretAccessor`, etc., rather than `Editor` / `Owner`.
+
+This isn't a §5.2 rule per se — it's how the engineer-facing skill applies §5.2 *and* §5.7 (HIPAA compliance) together. Surface as "secondary concern" not as a hard violation.
+
 ## Hard constraints
 
 - **No PHI / PII / secret values** in output.
