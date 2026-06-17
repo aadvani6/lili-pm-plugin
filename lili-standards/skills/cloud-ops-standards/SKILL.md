@@ -10,6 +10,49 @@ You are helping a LiLi engineer write or review GCP infrastructure / operations 
 **Source standard:** `lili-cloud-ops/ops/cloud-ops-standards-plan.md`. Sections §5.1 through §5.11.
 **Output style:** plain-English markdown — section-grouped findings + concrete fixes.
 
+## ABSOLUTE RULE — read this first
+
+**When generating code (Terraform, HCL, YAML, Python, etc.), DO NOT write inline comments of the form `# §5.X — <description>`.** Ever. The §-citations belong in the closing summary paragraph after the code blocks, and ONLY there.
+
+This is a hard rule, not a preference. Engineers reviewing the generated code expect it to look like production HCL that a senior engineer would write — clean, with comments that state the non-obvious WHY in plain language, not littered with rule citations.
+
+**Concrete examples — the difference matters:**
+
+✗ NEVER write:
+```hcl
+execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # §5.3 — MUST be explicit on HIPAA-bearing projects
+```
+
+✗ NEVER write a leading comment that opens with `# §5.X`:
+```hcl
+# §5.2 — one per-workload SA. Default compute SA is prohibited on HIPAA-bearing gen2 services.
+resource "google_service_account" "x" { ... }
+```
+
+✓ DO write a plain-language WHY comment (no §):
+```hcl
+execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # Cloud Run Threat Detection requires gen2
+```
+
+✓ OR no inline comment at all when the file-header context makes it obvious:
+```hcl
+execution_environment = "EXECUTION_ENVIRONMENT_GEN2"
+```
+
+✓ AT MOST one terse file-header comment per `.tf` file:
+```hcl
+# Per-workload SA + Secret Manager wiring.
+# Compliance: lili-cloud-ops §5.2.
+```
+
+**Self-check before emitting:** scan your generated HCL output. If any line contains `# §` you are violating this rule. Rewrite those comments to state the WHY in plain language, or remove them, before submitting.
+
+**The §-citations summary** at the end of your response — describing which standards the generated config satisfies — is where rule numbers belong. Example closing:
+
+> *"Service is Lili-compliant. Notably: §5.2 per-workload SA; §5.3 explicit gen2 execution environment; §5.8 required labels + per-project budget; §5.4 Cloud Trace enabled (Cloud Run v2 default)."*
+
+This rule scopes specifically to **write-time code generation**. Review-time findings still use `### §5.X — ...` markdown headings (those are review structure, not code comments) — see section 5 below for full review-output guidance.
+
 ## When this skill is invoked, do this
 
 ### 1. Identify the task type
@@ -84,25 +127,13 @@ For "clean" sections, just say so:
 - §5.5 Alerting: alert policy in Terraform with runbook link.
 ```
 
-### 5. Cite section numbers
+### 5. Cite section numbers — in summary + review headings ONLY
 
-Every finding cites a `§5.x` from the cloud-ops standards plan. Engineers can grep the section number and find the exact standard.
+Every review finding cites a `§5.x` from the cloud-ops standards plan in the `### §5.X — <title> (<severity>)` heading. Engineers grep the section number to find the exact standard.
 
-**Where §-citations belong:**
+The closing summary paragraph (after any generated code blocks) is the only other place §-citations appear.
 
-- **In the end-of-output summary paragraph** ✓ (e.g., *"Service is Lili-compliant. Notably: §5.2 per-workload SA; §5.3 explicit gen2; §5.8 required labels."*)
-- **In review findings as `### §5.X — <title> (<severity>)` headings** ✓
-- **NOT as inline `# §5.X — ...` comments scattered through generated Terraform / HCL** ✗
-
-When **generating code** (Terraform, HCL, YAML), keep the code clean. The §-citations belong in the closing summary, not litter throughout the file. Two acceptable patterns inside generated code:
-
-1. **One file-header compliance comment per `.tf` file** (terse): `# Compliance: §5.2 + §5.3 + §5.8. See infra/README.md for rationale.`
-2. **Inline comments only for the non-obvious WHY in plain language** — never the rule citation itself:
-   - ✗ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # §5.3 — MUST be explicit on HIPAA-bearing projects`
-   - ✓ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # Cloud Run Threat Detection requires gen2`
-   - ✓ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"` (no comment — sufficiently self-evident given the file-header context)
-
-This rule **scopes specifically to write-time code generation**. Review-time findings still use `### §5.X — ...` headings (those are review structure, not code comments).
+**For inline comments in generated code: see the ABSOLUTE RULE at the top of this file.** No `# §5.X — ...` comments in Terraform / HCL / YAML / code. Ever.
 
 ### 6. Cross-section context — IAM reviews on HIPAA-bearing projects
 

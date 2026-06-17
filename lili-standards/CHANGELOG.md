@@ -2,6 +2,15 @@
 
 All notable changes to the `lili-standards` plugin will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.1.3] — 2026-06-17
+
+The v0.1.2 inline-comment fix didn't take in CLI live testing — model still produced `# §5.X — <description>` comments throughout generated Terraform. Two instructions in the SKILL.md were competing (cite §-numbers vs no inline §-comments in code) and the older / earlier one won.
+
+### Changed
+- `cloud-ops-standards` SKILL.md — moved the no-inline-§-citations rule to the TOP of the file as a labeled "ABSOLUTE RULE — read this first" section, before the routing/task-identification logic. Restated as a hard rule (not preference) with ✗/✓ examples and an explicit pre-emit self-check step ("scan your generated HCL output. If any line contains `# §` you are violating this rule"). Removed the weaker / later restatement that wasn't winning the conflict.
+
+No rule content changed. Same 56 + 85 + 11 rules / sections.
+
 ## [0.1.2] — 2026-06-17
 
 CLI live-test pass on all 6 patterns. Two polish fixes for output cleanliness.

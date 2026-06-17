@@ -1,7 +1,7 @@
 {
   "name": "lili-standards",
   "description": "LiLi engineering standards as engineer-facing skills. Loads relevant rule docs into context on demand so Claude Code generates compliant Python / Firebase / cloud-ops code on the first pass — instead of failing review later. Skills emit plain-English findings + suggestions, not the JSON FindingSet used by lili-code-review-agent.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": {
     "name": "Lili Solutions",
     "email": "eng@lilisolutions.ai"
