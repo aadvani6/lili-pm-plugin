@@ -88,6 +88,22 @@ For "clean" sections, just say so:
 
 Every finding cites a `§5.x` from the cloud-ops standards plan. Engineers can grep the section number and find the exact standard.
 
+**Where §-citations belong:**
+
+- **In the end-of-output summary paragraph** ✓ (e.g., *"Service is Lili-compliant. Notably: §5.2 per-workload SA; §5.3 explicit gen2; §5.8 required labels."*)
+- **In review findings as `### §5.X — <title> (<severity>)` headings** ✓
+- **NOT as inline `# §5.X — ...` comments scattered through generated Terraform / HCL** ✗
+
+When **generating code** (Terraform, HCL, YAML), keep the code clean. The §-citations belong in the closing summary, not litter throughout the file. Two acceptable patterns inside generated code:
+
+1. **One file-header compliance comment per `.tf` file** (terse): `# Compliance: §5.2 + §5.3 + §5.8. See infra/README.md for rationale.`
+2. **Inline comments only for the non-obvious WHY in plain language** — never the rule citation itself:
+   - ✗ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # §5.3 — MUST be explicit on HIPAA-bearing projects`
+   - ✓ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"  # Cloud Run Threat Detection requires gen2`
+   - ✓ `execution_environment = "EXECUTION_ENVIRONMENT_GEN2"` (no comment — sufficiently self-evident given the file-header context)
+
+This rule **scopes specifically to write-time code generation**. Review-time findings still use `### §5.X — ...` headings (those are review structure, not code comments).
+
 ### 6. Cross-section context — IAM reviews on HIPAA-bearing projects
 
 When reviewing IAM on a project, briefly check whether the project appears in [`cost-management.md`](../../rules/cloud-ops/cost-management.md)'s budget catalog as **HIPAA-bearing prod** (e.g., `lili-md-voice-agent`, `lili-payer-review-dc766`, `lili-md-ai-scribe-dev`, `lili-ecw-automation-staging`). If so:

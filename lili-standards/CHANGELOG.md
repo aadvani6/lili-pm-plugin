@@ -2,6 +2,16 @@
 
 All notable changes to the `lili-standards` plugin will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.1.2] — 2026-06-17
+
+CLI live-test pass on all 6 patterns. Two polish fixes for output cleanliness.
+
+### Changed
+- `python-standards` SKILL.md — every finding now MUST use the same `### Category — `rule-id` (severity)` heading, including the first finding. CLI test showed the hardcoded-secret finding was leading with a prose paragraph + fix-code, no rule-ID heading, while subsequent findings had the heading. Inconsistency hurt grep-ability. Single template now applies uniformly.
+- `cloud-ops-standards` SKILL.md — when generating code (Terraform, HCL, YAML), do NOT inline `# §5.X — <rule citation>` comments throughout the file. Litters production code with audit-trail noise. §-citations belong in the closing summary; inline comments belong only when they state the non-obvious WHY in plain language (not the rule number). One terse file-header `# Compliance: §X + §Y` comment per `.tf` file is allowed. This rule scopes specifically to write-time generation; review-time findings still use `### §5.X — ...` headings (those are review structure, not code comments).
+
+No rule content changed. Same 56 + 85 + 11 rules / sections.
+
 ## [0.1.1] — 2026-06-17
 
 Dry-run testing pass — guidance clarifications, no rule changes.

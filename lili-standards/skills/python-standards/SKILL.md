@@ -97,6 +97,19 @@ Every finding must cite a `rule_id` from the loaded category file (e.g., `hc-har
 
 **Cite the kebab-case rule ID only.** Each rule appears twice in the source files — once as `R1` (source-standard numbering, internal-only) and once as the kebab-case ID (`eh-bare-except`). The kebab-case form is the stable identifier; engineers grep on that, the code-review-agent dedup keys on that. Don't mix the two in output.
 
+**Every finding gets the same heading format** — no exceptions:
+
+```
+### <Category> — `<rule-id>` (<severity>)
+**File:** `<path>:<line>`
+<one-sentence description>
+
+**Fix:**
+<concrete code>
+```
+
+This applies to the FIRST finding in the review just as much as the rest. Don't lead with a "rotate the leaked value" prose paragraph that omits the rule-ID heading. Every finding needs `### Category — rule-id (severity)` so engineers can scan + grep consistently.
+
 ## Hard constraints
 
 - **No PHI / PII / secret values** in output. If the violation involves a leaked credential, describe the leak — don't echo the credential value. (HIPAA + audit-trail requirement.)
