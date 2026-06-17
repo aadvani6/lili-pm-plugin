@@ -10,6 +10,11 @@
       "name": "lili-pm",
       "source": "./lili-pm",
       "description": "LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests. Surfaces inbox notifications inline via a background monitor. Requires membership in lili-pm-eng@lilisolutions.ai."
+    },
+    {
+      "name": "lili-standards",
+      "source": "./lili-standards",
+      "description": "LiLi engineering standards as on-demand skills — python-standards, firebase-standards, cloud-ops-standards. Each skill loads only the relevant rule docs into context (progressive disclosure), so Claude Code writes compliant code on the first pass rather than failing review later. Engineer-facing companion to lili-compliance-skills (which targets the code-review-agent)."
     }
   ]
 }
