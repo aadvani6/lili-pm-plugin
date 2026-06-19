@@ -1,4 +1,5 @@
 ---
+name: weekly-plan
 description: Submit my weekly plan. New policy (per 2026-06-02 Marcelo sync) — weekly planning happens at the END of the work week (Friday) for the following week, not Monday morning. Use when the user says "weekly plan", "Friday planning", "plan next week", or similar.
 ---
 

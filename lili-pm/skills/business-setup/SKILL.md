@@ -1,4 +1,5 @@
 ---
+name: business-setup
 description: Guided setup of a business in LiLi PM — register business systems, create projects, add people, and assign roles. Use when a system owner says "set up my business", "onboard my organization", "create my projects", "add my team", "get started", or similar. This is OWNER/business onboarding, distinct from engineer plugin install.
 ---
 

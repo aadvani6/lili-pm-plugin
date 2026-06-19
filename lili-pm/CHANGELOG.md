@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.6.2] — 2026-06-19
+
+### Fixed
+- **Skill visibility.** Every skill's `SKILL.md` frontmatter was missing the required
+  `name:` field (only `description:` was present), so skills did not register reliably
+  as `/lili-pm:<name>` commands — the cloud app showed only a subset. Added explicit
+  `name:` to all six skills (`business-setup`, `check-inbox`, `evening-checkout`,
+  `lili-pm`, `morning-pulse`, `weekly-plan`). As with the tool catalog, the marketplace
+  caches skills at sync time — **re-sync the plugin in the admin console** after this
+  lands so the full skill list propagates.
+
 ## [0.6.1] — 2026-06-18
 
 ### Fixed

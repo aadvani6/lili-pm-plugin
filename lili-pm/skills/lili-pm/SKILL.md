@@ -1,4 +1,5 @@
 ---
+name: lili-pm
 description: LiLi PM operating context. Invoke this on the FIRST message of every session before using any pm-* tool, and whenever the user asks anything about LiLi PM (tasks, pulses, projects, OKRs, systems, blockers, planning, agents). Grounds the agent in the PM domain so it stops treating the session as a coding task.
 ---
 

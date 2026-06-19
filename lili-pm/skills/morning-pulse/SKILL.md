@@ -1,4 +1,5 @@
 ---
+name: morning-pulse
 description: Submit my morning pulse (priorities, oneThing, energy, optional notes). Use when the user says "morning check-in", "submit my pulse", "log my morning", or any equivalent.
 ---
 

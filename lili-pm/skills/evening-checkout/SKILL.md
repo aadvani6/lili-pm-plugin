@@ -1,4 +1,5 @@
 ---
+name: evening-checkout
 description: Submit my evening check-out (completed tasks, blockers, commitments, reflection). Use when the user says "evening check-out", "log my evening", "wrap up", or any equivalent.
 ---
 

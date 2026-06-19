@@ -1,4 +1,5 @@
 ---
+name: check-inbox
 description: Show my lili-pm notifications inbox. Use when the user says "check my inbox", "what's pending", "any notifications", or asks about pulse reminders / blocker escalations / change-request decisions.
 ---
 
