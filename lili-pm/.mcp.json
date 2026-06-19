@@ -2,7 +2,7 @@
   "mcpServers": {
     "lili-pm": {
       "type": "http",
-      "url": "https://lili-pm-mcp-server-51611244970.us-central1.run.app/mcp"
+      "url": "https://lili-pm-mcp-server-51611244970.us-central1.run.app/v2/mcp"
     }
   }
 }

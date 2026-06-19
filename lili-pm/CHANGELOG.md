@@ -9,6 +9,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.6.1] — 2026-06-18
+
+### Fixed
+- **Cloud-app tool-name rejection + stale-catalog cache.** The Claude *cloud app*
+  (claude.ai) validates each tool name against `^[a-zA-Z0-9_-]{1,64}$` — which forbids
+  the dots in our `pm-x.y` names — and rejected the whole catalog with
+  `FrontendRemoteMcpToolDefinition.name` errors (Claude Code / desktop sanitized the
+  dots client-side, so they were unaffected). The server now advertises dot-free tool
+  names (e.g. `pm_task_reader_list_tasks`). Because the marketplace **caches a plugin's
+  tool catalog at sync time**, this version bump is required to force a re-ingest of the
+  corrected names — a server-only fix is invisible to already-synced installs. The
+  connector URL also moves to `…/v2/mcp` (same server, new path) as a guaranteed
+  cache-bust so no install can fall back on the old cached catalog. Re-sync the plugin
+  in the admin console after this lands.
+
 ## [0.6.0] — 2026-06-16
 
 ### Changed
