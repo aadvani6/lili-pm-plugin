@@ -9,6 +9,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.7.0] — 2026-07-03
+
+### Added
+- **PM tools gated behind a lili-pm skill (PreToolUse hook).** The `mcp__lili-pm__*`
+  tools call a live, audit-logged multi-tenant PM service — they should never fire
+  from an ordinary coding conversation where the model has no PM operating context.
+  A new PreToolUse hook (`hooks/hooks.json` → `hooks/gate.mjs`) intercepts every
+  `mcp__lili-pm__*` call and **denies** it unless a lili-pm skill was invoked earlier
+  in the session (`/lili-pm`, or a ritual/setup skill: `morning-pulse`,
+  `evening-checkout`, `check-inbox`, `weekly-plan`, `business-setup`). It detects the
+  invocation by scanning the session transcript for a `Skill` tool_use (or a
+  `<command-name>` marker) targeting one of those skills. The gate **fails open** on
+  any transcript read/parse error so a schema change can never brick legitimate
+  sessions. Zero runtime deps (Node built-ins), consistent with `bin/mcp-server.mjs`.
+
+  **Caveat:** hooks are a Claude Code (CLI/desktop) feature. The claude.ai cloud app
+  does not run plugin hooks, so this enforcement applies to Claude Code clients only;
+  there it is defense-in-depth on top of the `SKILL.md` "invoke first" convention.
+
 ## [0.6.2] — 2026-06-19
 
 ### Fixed

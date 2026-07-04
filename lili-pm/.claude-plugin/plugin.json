@@ -1,7 +1,8 @@
 {
   "name": "lili-pm",
   "description": "LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests, and more. Surfaces inbox notifications inside Claude Code via a background monitor.",
-  "version": "0.6.2",
+  "version": "0.7.0",
+  "hooks": "./hooks/hooks.json",
   "author": {
     "name": "Lili Solutions",
     "email": "eng@lilisolutions.ai"
