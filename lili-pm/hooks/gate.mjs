@@ -49,6 +49,19 @@ function isLiliSkillId(id) {
   return LILI_SKILLS.has(afterColon);
 }
 
+// Is this tool name one of ours? MCP tool names are `mcp__<server>__<base>`.
+// We own it if the server is `lili-pm` (Claude Code plugin install) OR the base
+// name starts with `pm_`/`pm-` (the PM tool catalog — how the tools surface when
+// the service is wired as a UUID-named connector, e.g. mcp__<uuid>__pm_agents_whoami).
+// This lets the broad tool-name matcher stay safe: anything that isn't a lili-pm
+// PM tool is ignored here and deferred to the normal permission flow.
+function isLiliPmToolName(name) {
+  const m = /^mcp__(.+?)__(.+)$/.exec(String(name || ""));
+  if (!m) return false;
+  const [, server, base] = m;
+  return server === "lili-pm" || /^pm[-_]/.test(base);
+}
+
 // Recursively walk a parsed transcript entry looking for a Skill tool_use that
 // targets one of our skills. Robust to transcript-shape variance (assistant
 // content arrays, nested wrappers) because it doesn't assume a fixed path.
@@ -118,6 +131,11 @@ async function main() {
   } catch {
     return; // can't parse hook input → fail open
   }
+
+  // Only gate genuine lili-pm PM tools. The tool-name matcher in hooks.json is
+  // deliberately broad (server id is not stable — it can be a UUID connector), so
+  // re-check here and defer anything that isn't ours to the normal permission flow.
+  if (!isLiliPmToolName(payload.tool_name)) return;
 
   const transcriptPath = payload.transcript_path;
   if (!transcriptPath) return; // nothing to check against → fail open

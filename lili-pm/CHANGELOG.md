@@ -9,6 +9,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.7.1] — 2026-07-04
+
+### Fixed
+- **Gate matcher missed the UUID-connector tool names.** The 0.7.0 PreToolUse gate
+  only matched `mcp__lili-pm__.*` — the form used when the plugin's own MCP server is
+  installed under the name `lili-pm`. But when the PM service is wired as a connector
+  (e.g. the Claude desktop app), the tools surface as `mcp__<uuid>__pm_agents_whoami`,
+  which never matched, so the gate never ran and PM tools stayed callable outside a
+  lili-pm session. Added a second, server-id-agnostic matcher (`mcp__.+__pm[-_].+`) that
+  catches PM tools by their `pm_`/`pm-` name prefix regardless of the MCP server id. The
+  gate script now re-checks the tool name (`isLiliPmToolName`) so the broader matcher can
+  never block an unrelated tool that merely starts with `pm_`. (Confirmed via Claude Code
+  docs that PreToolUse hooks *do* run under `--allow-dangerously-skip-permissions` and
+  *are* loaded via `--plugin-dir`, so the matcher was the sole gap.)
+
 ## [0.7.0] — 2026-07-03
 
 ### Added
