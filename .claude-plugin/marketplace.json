@@ -7,9 +7,14 @@
   },
   "plugins": [
     {
-      "name": "lili-pm",
-      "source": "./lili-pm",
-      "description": "LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests. Surfaces inbox notifications inline via a background monitor. Requires membership in lili-pm-eng@lilisolutions.ai."
+      "name": "lili-pm-prod",
+      "source": "./lili-pm-prod",
+      "description": "LiLi project management (PRODUCTION) — tasks, pulses, projects, OKRs, systems, blockers, change requests. Points at the lili-pm-prod backend. Surfaces inbox notifications inline via a background monitor. The default plugin — auto-enabled org-wide. Requires membership in lili-pm-eng@lilisolutions.ai."
+    },
+    {
+      "name": "lili-pm-staging",
+      "source": "./lili-pm-staging",
+      "description": "LiLi project management (STAGING) — same tools/skills as lili-pm-prod but pointed at the lili-pm-staging backend (synthetic data). For testing only: enable this and disable lili-pm-prod for the session so one backend is live at a time. Requires membership in lili-pm-eng@lilisolutions.ai."
     },
     {
       "name": "lili-standards",

@@ -1,0 +1,13 @@
+{
+  "name": "lili-pm-prod",
+  "description": "LiLi project management (PRODUCTION) — tasks, pulses, projects, OKRs, systems, blockers, change requests, and more. Points at the lili-pm-prod backend. Surfaces inbox notifications inside Claude Code via a background monitor. This is the default plugin; use lili-pm-staging only for testing.",
+  "version": "0.9.1",
+  "hooks": "./hooks/hooks.json",
+  "author": {
+    "name": "Lili Solutions",
+    "email": "eng@lilisolutions.ai"
+  },
+  "homepage": "https://github.com/lilisolutionsai/lili-pm-claude-plugin",
+  "repository": "https://github.com/lilisolutionsai/lili-pm-claude-plugin",
+  "license": "UNLICENSED"
+}

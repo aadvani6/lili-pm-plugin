@@ -1,4 +1,4 @@
-# Org rollout — make lili-pm update for everyone, automatically
+# Org rollout — make lili-pm-prod update for everyone, automatically
 
 This closes the "did everyone get my update?" gap. By default Claude Code does
 **not** auto-update third-party plugins — engineers must run
@@ -13,7 +13,7 @@ stale fork.
   "extraKnownMarketplaces": {
     "lili": { "source": { "source": "github", "repo": "lilisolutionsai/lili-pm-claude-plugin" }, "autoUpdate": true }
   },
-  "enabledPlugins": { "lili-pm@lili": true }
+  "enabledPlugins": { "lili-pm-prod@lili": true }
 }
 ```
 
@@ -24,8 +24,9 @@ stale fork.
 - **`extraKnownMarketplaces.lili` pinned to `lili-pm-claude-plugin`** — the
   canonical repo. In **managed** scope this can't be overridden, so the stale
   `lili-claude-plugins` fork can never shadow it.
-- **`enabledPlugins`** — auto-installs/enables `lili-pm@lili` for everyone; no
-  per-engineer `/plugin install`.
+- **`enabledPlugins`** — auto-installs/enables `lili-pm-prod@lili` for everyone; no
+  per-engineer `/plugin install`. `lili-pm-staging` is intentionally **not** listed
+  here — it's opt-in (engineers enable it via `/plugin` only when testing).
 
 ## Where to put it
 
@@ -41,7 +42,7 @@ payload — IT can ship it as-is.
 ## What this does and doesn't guarantee
 
 - ✅ **Plugin-side changes** (skills, tool catalog, the MCP shim) auto-reach every
-  engineer at next startup once a release bumps `version` (see [RELEASE.md](lili-pm/RELEASE.md)).
+  engineer at next startup once a release bumps `version` (see [RELEASE.md](lili-pm-prod/RELEASE.md)).
 - ✅ **Server-side changes** (tRPC procedures, identity resolution, most behavior)
   already reach everyone instantly — they call the live Cloud Run service, no
   client update involved.

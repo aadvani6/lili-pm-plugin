@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lili-pm-prod": {
+      "type": "http",
+      "url": "https://lili-pm-mcp-server-398875279074.us-central1.run.app/v2/mcp"
+    }
+  }
+}

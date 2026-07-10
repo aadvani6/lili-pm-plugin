@@ -9,6 +9,6 @@
     }
   },
   "enabledPlugins": {
-    "lili-pm@lili": true
+    "lili-pm-prod@lili": true
   }
 }

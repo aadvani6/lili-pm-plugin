@@ -10,12 +10,19 @@ it lists live in their own subdirectories.
 
 | Plugin | Path | Description |
 |---|---|---|
-| `lili-pm` | [`lili-pm/`](lili-pm/) | LiLi project management — tasks, pulses, projects, OKRs, systems, blockers, change requests. Surfaces inbox notifications inline via a background monitor. |
+| `lili-pm-prod` | [`lili-pm-prod/`](lili-pm-prod/) | **LiLi PM (Production)** — tasks, pulses, projects, OKRs, systems, blockers, change requests. Points at the `lili-pm-prod` backend. Auto-enabled org-wide; the default. Surfaces inbox notifications inline via a background monitor. |
+| `lili-pm-staging` | [`lili-pm-staging/`](lili-pm-staging/) | **LiLi PM (Staging)** — identical tools/skills, pointed at the `lili-pm-staging` backend (synthetic data). Opt-in, for testing only. |
 
-See [`lili-pm/README.md`](lili-pm/README.md) and [`lili-pm/ONBOARDING.md`](lili-pm/ONBOARDING.md)
-for setup and usage.
+`lili-pm-prod` and `lili-pm-staging` differ only in which MCP backend they call.
+Run **production by default**; enable staging only when testing, and disable prod
+for that session so exactly one backend is live (see
+[`lili-pm-staging/README.md`](lili-pm-staging/README.md)).
+
+See [`lili-pm-prod/README.md`](lili-pm-prod/README.md) and
+[`lili-pm-prod/ONBOARDING.md`](lili-pm-prod/ONBOARDING.md) for setup and usage.
 
 ## Adding this marketplace to your organization
 
 An org admin connects this repo under **claude.ai → Settings → Organization → Plugins**
-via GitHub sync, then sets the desired access level for `lili-pm`.
+via GitHub sync, then sets the desired access level for `lili-pm-prod` (and
+`lili-pm-staging` if engineers should be able to opt into staging).

@@ -1,0 +1,13 @@
+{
+  "name": "lili-pm-staging",
+  "description": "LiLi project management (STAGING) — points at the lili-pm-staging backend for testing against synthetic data. Same tools/skills as lili-pm-prod. Enable this only when testing; disable lili-pm-prod for the session so one backend is live at a time.",
+  "version": "0.9.1",
+  "hooks": "./hooks/hooks.json",
+  "author": {
+    "name": "Lili Solutions",
+    "email": "eng@lilisolutions.ai"
+  },
+  "homepage": "https://github.com/lilisolutionsai/lili-pm-claude-plugin",
+  "repository": "https://github.com/lilisolutionsai/lili-pm-claude-plugin",
+  "license": "UNLICENSED"
+}

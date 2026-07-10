@@ -6,8 +6,9 @@ Get from nothing → connected → running your business in LiLi PM, inside Clau
 > guided business setup. *Engineers* want the full skill + tool set. The paths
 > differ at **Step 1 (Connect)**; everything after is the same.
 
-> **Status:** the gcloud-free login runs on the **staging** server today; prod is
-> pending (Secret Manager + the multi-org identity decision). URLs below are staging.
+> **Status:** the gcloud-free login now runs on the **production** server
+> (`lili-pm-mcp-server-398875279074…`, OAuth client + secrets in Secret Manager).
+> URLs below are production. A staging server also exists for testing.
 
 ---
 
@@ -44,7 +45,7 @@ Browser sign-in, no command-line tools to install on an ongoing basis, no GCP se
    claude mcp add --transport http \
      --client-id <OAUTH_CLIENT_ID> --client-secret --callback-port 8080 \
      --scope user \
-     lili-pm-cloud https://lili-pm-mcp-server-51611244970.us-central1.run.app/mcp
+     lili-pm-cloud https://lili-pm-mcp-server-398875279074.us-central1.run.app/mcp
    ```
    (`--scope user` makes it available in every project, not just the current folder.)
 3. Authenticate — start Claude Code and run:
@@ -69,10 +70,10 @@ Browser sign-in, no command-line tools to install on an ongoing basis, no GCP se
 2. In Claude Code:
    ```
    /plugin marketplace add lilisolutionsai/lili-pm-claude-plugin
-   /plugin install lili-pm@lili
+   /plugin install lili-pm-prod@lili
    /reload-plugins
    ```
-3. Confirm: a skill list shows `/lili-pm:business-setup`, `/lili-pm:morning-pulse`, etc.
+3. Confirm: a skill list shows `/lili-pm-prod:business-setup`, `/lili-pm-prod:morning-pulse`, etc.
 
 ---
 
@@ -88,7 +89,7 @@ email, tenant, and roles. If it says you're not enrolled, go to
 
 If you installed the plugin (Path B), run:
 ```
-/lili-pm:business-setup
+/lili-pm-prod:business-setup
 ```
 …or just say **"set up my business."** It guides you, one decision at a time:
 
@@ -105,10 +106,10 @@ underlying tools (`register_system`, `create_project`, `create_agent`,
 
 ## Step 4 — Daily use
 
-- **Morning:** "morning check-in" → `/lili-pm:morning-pulse` — it loads your tasks, blockers, and last night's commitments, then captures today's plan.
-- **Anytime:** "what's on my plate today?", "create a task…", "what's in my inbox?" (`/lili-pm:check-inbox`).
-- **End of week (Friday):** `/lili-pm:weekly-plan` — plan next week.
-- **Evening:** `/lili-pm:evening-checkout` — log what got done.
+- **Morning:** "morning check-in" → `/lili-pm-prod:morning-pulse` — it loads your tasks, blockers, and last night's commitments, then captures today's plan.
+- **Anytime:** "what's on my plate today?", "create a task…", "what's in my inbox?" (`/lili-pm-prod:check-inbox`).
+- **End of week (Friday):** `/lili-pm-prod:weekly-plan` — plan next week.
+- **Evening:** `/lili-pm-prod:evening-checkout` — log what got done.
 
 ---
 
@@ -140,13 +141,13 @@ Each person needs an agent row + a role in the tenant before they can log in.
 | `does not support dynamic client registration` | Harmless — we use a pre-registered client; that's why you pass `--client-id/--client-secret`. |
 | "your dev principal isn't configured" (plugin) | Sign in to gcloud as your `@lilisolutions.ai` account (`gcloud auth login`); identity derives from it. |
 | `whoami` says "not enrolled" / ambiguous | Not enrolled yet, or you're signed in as the wrong Google account. Ask an admin to enroll your exact email. |
-| Tool error "invalid type" | Update the plugin (`/plugin update lili-pm@lili`) — fixed in v0.3.1. |
+| Tool error "invalid type" | Update the plugin (`/plugin update lili-pm-prod@lili`) — fixed in v0.3.1. |
 | `ETIMEDOUT …:3307` | The staging database is paused. Ask cloud-ops to resume it. |
 
 ---
 
 ## What's still in flight (so you're not surprised)
 
-- **Staging only** today; prod needs the client secret moved to Secret Manager + the multi-org identity decision.
+- **Production is live** (browser-login path, OAuth client + secrets in Secret Manager). The multi-org identity decision is still open (see below).
 - **Skills on the gcloud-free path:** the business-setup + ritual skills currently ship with the plugin (gcloud). Unifying them onto the hosted (browser-login) server so non-developers get **both** is the next step.
 - **One person, multiple businesses** (e.g. working across two tenants): under design — see the cross-tenant / federated-identity proposal.

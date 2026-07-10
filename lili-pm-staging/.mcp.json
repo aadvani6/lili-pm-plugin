@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lili-pm-staging": {
+      "type": "http",
+      "url": "https://lili-pm-mcp-server-51611244970.us-central1.run.app/v2/mcp"
+    }
+  }
+}
