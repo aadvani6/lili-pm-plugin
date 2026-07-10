@@ -9,6 +9,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.9.0] — 2026-07-09
+
+### Added
+- **9 end-user routine skills** — the cadence-ceremony layer that composes the
+  domain skills into guided rituals (mirroring the existing `morning-pulse` /
+  `weekly-plan` shape). Sourced from the canonical routine specs in
+  `lili-pm-spec/annex/routines/*.md` (which already use `pm-*` tools — no
+  translation needed): `monday-commitment`, `friday-celebration`,
+  `accountability-meeting`, `okr-health-check`, `monthly-review`, `quarterly-okrs`,
+  `quarterly-summit`, `quarterly-retro`, `block-busting-swarm`.
+  - Skipped as already covered: morning check-in (`morning-pulse`), evening
+    check-out (`evening-checkout`), weekly planning (`weekly-plan`).
+  - Excluded: the 13th-Week Reset (platform/agent-governance, not an end-user
+    ritual).
+  - The plugin now ships 30 skills (6 original + 15 domain + 9 routine). As with
+    any skill change, the marketplace caches skills at sync time — **re-sync the
+    plugin in the admin console** after this lands so the full list propagates to
+    claude.ai.
+
+## [0.8.0] — 2026-07-09
+
+### Added
+- **15 end-user-facing domain skills**, so claude.ai / Cowork org members get the
+  full LiLi PM domain as context (not just the 6 workflow rituals). Rewritten from
+  the `lili-pm-spec` domain skills into plain end-user language (engineering
+  internals — RLS, tRPC routers, DB triggers, append-only tables — stripped):
+  `tasks`, `okrs`, `projects`, `blockers`, `systems`, `kpis`, `change-requests`,
+  `stakeholders`, `reports`, `project-support`, `team-members`, `alignment`,
+  `quick-capture`, `notification-settings`, `integrations`.
+  - Skipped as already covered: `lili-pm` (hub), pulse (`morning-pulse` +
+    `evening-checkout`), planning (`weekly-plan`).
+  - As with any skill/catalog change, the marketplace caches skills at sync time —
+    **re-sync the plugin in the admin console** after this lands so the full skill
+    list propagates to claude.ai.
+
 ## [0.7.1] — 2026-07-04
 
 ### Fixed
