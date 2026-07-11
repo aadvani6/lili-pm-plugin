@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 follow semver (major = breaking tool/skill removal or rename, minor = new
 capability, patch = fix).
 
+## [0.9.2] — 2026-07-10
+
+### Fixed
+- **Removed `hooks` from `plugin.json`.** Newer Claude Code (2.1.x) auto-loads the
+  standard `hooks/hooks.json`, so an explicit `"hooks": "./hooks/hooks.json"` manifest
+  reference now errors with "Duplicate hooks file detected" and the gate hook fails to
+  load. The hook still loads automatically from `hooks/hooks.json`.
+
 ## [0.9.1] — 2026-07-10
 
 ### Added
